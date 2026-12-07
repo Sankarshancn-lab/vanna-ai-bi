@@ -1,0 +1,672 @@
+{
+    "structure": {
+        "total_rows": 9994,
+        "total_columns": 21,
+        "missing_values": 0,
+        "missing_percentage": 0.0,
+        "duplicate_rows": 0,
+        "duplicate_row_ids": 0,
+        "memory_usage_mb": 10.8941
+    },
+    "columns": [
+        {
+            "column": "Row ID",
+            "data_type": "Int64",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 9994
+        },
+        {
+            "column": "Order ID",
+            "data_type": "string",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 5009
+        },
+        {
+            "column": "Order Date",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 1237
+        },
+        {
+            "column": "Ship Date",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 1334
+        },
+        {
+            "column": "Ship Mode",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 4
+        },
+        {
+            "column": "Customer ID",
+            "data_type": "string",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 793
+        },
+        {
+            "column": "Customer Name",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 793
+        },
+        {
+            "column": "Segment",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 3
+        },
+        {
+            "column": "Country",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 1
+        },
+        {
+            "column": "City",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 531
+        },
+        {
+            "column": "State",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 49
+        },
+        {
+            "column": "Postal Code",
+            "data_type": "string",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 631
+        },
+        {
+            "column": "Region",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 4
+        },
+        {
+            "column": "Product ID",
+            "data_type": "string",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 1862
+        },
+        {
+            "column": "Category",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 3
+        },
+        {
+            "column": "Sub-Category",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 17
+        },
+        {
+            "column": "Product Name",
+            "data_type": "object",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 1850
+        },
+        {
+            "column": "Sales",
+            "data_type": "float64",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 5825
+        },
+        {
+            "column": "Quantity",
+            "data_type": "int64",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 14
+        },
+        {
+            "column": "Discount",
+            "data_type": "float64",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 12
+        },
+        {
+            "column": "Profit",
+            "data_type": "float64",
+            "non_null_count": 9994,
+            "missing_count": 0,
+            "missing_percentage": 0.0,
+            "unique_values": 7287
+        }
+    ],
+    "numerical_analysis": {
+        "Sales": {
+            "valid_count": 9994,
+            "invalid_or_missing_count": 0,
+            "minimum": 0.444,
+            "maximum": 22638.48,
+            "mean": 229.85800083049833,
+            "median": 54.489999999999995,
+            "standard_deviation": 623.2451005086807,
+            "skewness": 12.97275234181623,
+            "q1": 17.28,
+            "q3": 209.94,
+            "iqr": 192.66,
+            "percentile_95": 956.9842450000003,
+            "percentile_99": 2481.694599999993,
+            "zero_count": 0,
+            "negative_count": 0,
+            "iqr_outlier_count": 1167
+        },
+        "Quantity": {
+            "valid_count": 9994,
+            "invalid_or_missing_count": 0,
+            "minimum": 1.0,
+            "maximum": 14.0,
+            "mean": 3.789573744246548,
+            "median": 3.0,
+            "standard_deviation": 2.2251096911414,
+            "skewness": 1.2785447527223421,
+            "q1": 2.0,
+            "q3": 5.0,
+            "iqr": 3.0,
+            "percentile_95": 8.0,
+            "percentile_99": 11.0,
+            "zero_count": 0,
+            "negative_count": 0,
+            "iqr_outlier_count": 170
+        },
+        "Discount": {
+            "valid_count": 9994,
+            "invalid_or_missing_count": 0,
+            "minimum": 0.0,
+            "maximum": 0.8,
+            "mean": 0.15620272163297977,
+            "median": 0.2,
+            "standard_deviation": 0.20645196782571615,
+            "skewness": 1.6842947474238648,
+            "q1": 0.0,
+            "q3": 0.2,
+            "iqr": 0.2,
+            "percentile_95": 0.7,
+            "percentile_99": 0.8,
+            "zero_count": 4798,
+            "negative_count": 0,
+            "iqr_outlier_count": 856
+        },
+        "Profit": {
+            "valid_count": 9994,
+            "invalid_or_missing_count": 0,
+            "minimum": -6599.978,
+            "maximum": 8399.976,
+            "mean": 28.65689630778467,
+            "median": 8.6665,
+            "standard_deviation": 234.2601076909573,
+            "skewness": 7.561431562468343,
+            "q1": 1.72875,
+            "q3": 29.364,
+            "iqr": 27.63525,
+            "percentile_95": 168.4704,
+            "percentile_99": 580.6578819999995,
+            "zero_count": 65,
+            "negative_count": 1871,
+            "iqr_outlier_count": 1881
+        }
+    },
+    "categorical_analysis": {
+        "Ship Mode": {
+            "unique_values": 4,
+            "most_frequent": "Standard Class",
+            "top_10_frequencies": {
+                "Standard Class": 5968,
+                "Second Class": 1945,
+                "First Class": 1538,
+                "Same Day": 543
+            }
+        },
+        "Segment": {
+            "unique_values": 3,
+            "most_frequent": "Consumer",
+            "top_10_frequencies": {
+                "Consumer": 5191,
+                "Corporate": 3020,
+                "Home Office": 1783
+            }
+        },
+        "Country": {
+            "unique_values": 1,
+            "most_frequent": "United States",
+            "top_10_frequencies": {
+                "United States": 9994
+            }
+        },
+        "Region": {
+            "unique_values": 4,
+            "most_frequent": "West",
+            "top_10_frequencies": {
+                "West": 3203,
+                "East": 2848,
+                "Central": 2323,
+                "South": 1620
+            }
+        },
+        "State": {
+            "unique_values": 49,
+            "most_frequent": "California",
+            "top_10_frequencies": {
+                "California": 2001,
+                "New York": 1128,
+                "Texas": 985,
+                "Pennsylvania": 587,
+                "Washington": 506,
+                "Illinois": 492,
+                "Ohio": 469,
+                "Florida": 383,
+                "Michigan": 255,
+                "North Carolina": 249
+            }
+        },
+        "City": {
+            "unique_values": 531,
+            "most_frequent": "New York City",
+            "top_10_frequencies": {
+                "New York City": 915,
+                "Los Angeles": 747,
+                "Philadelphia": 537,
+                "San Francisco": 510,
+                "Seattle": 428,
+                "Houston": 377,
+                "Chicago": 314,
+                "Columbus": 222,
+                "San Diego": 170,
+                "Springfield": 163
+            }
+        },
+        "Category": {
+            "unique_values": 3,
+            "most_frequent": "Office Supplies",
+            "top_10_frequencies": {
+                "Office Supplies": 6026,
+                "Furniture": 2121,
+                "Technology": 1847
+            }
+        },
+        "Sub-Category": {
+            "unique_values": 17,
+            "most_frequent": "Binders",
+            "top_10_frequencies": {
+                "Binders": 1523,
+                "Paper": 1370,
+                "Furnishings": 957,
+                "Phones": 889,
+                "Storage": 846,
+                "Art": 796,
+                "Accessories": 775,
+                "Chairs": 617,
+                "Appliances": 466,
+                "Labels": 364
+            }
+        }
+    },
+    "temporal_analysis": {
+        "earliest_order_date": "2014-01-03",
+        "latest_order_date": "2017-12-30",
+        "earliest_ship_date": "2014-01-07",
+        "latest_ship_date": "2018-01-05",
+        "invalid_or_missing_order_dates": 0,
+        "invalid_or_missing_ship_dates": 0,
+        "negative_shipping_duration_count": 0,
+        "same_day_shipping_count": 519,
+        "average_shipping_days": 3.9582,
+        "median_shipping_days": 4.0,
+        "maximum_shipping_days": 7
+    },
+    "business_kpis": {
+        "total_revenue": 2297200.8603,
+        "total_profit": 286397.0217,
+        "profit_margin_percentage": 12.4672,
+        "total_orders": 5009,
+        "total_customers": 793,
+        "total_products": 1862,
+        "total_line_items": 9994,
+        "total_quantity_sold": 37873.0,
+        "average_order_value": 458.6147,
+        "average_profit_per_order": 57.1765,
+        "average_revenue_per_customer": 2896.8485,
+        "average_line_items_per_order": 1.9952,
+        "average_discount_percentage": 15.6203,
+        "loss_making_line_items": 1871,
+        "loss_making_line_item_percentage": 18.7212,
+        "total_negative_profit": -156131.2857
+    },
+    "business_dimensions": {
+        "Region": [
+            {
+                "dimension": "West",
+                "revenue": 725457.8245,
+                "profit": 108418.4489,
+                "quantity": 12266.0,
+                "unique_orders": 1611,
+                "line_items": 3203,
+                "profit_margin_percentage": 14.9448
+            },
+            {
+                "dimension": "East",
+                "revenue": 678781.24,
+                "profit": 91522.78,
+                "quantity": 10618.0,
+                "unique_orders": 1401,
+                "line_items": 2848,
+                "profit_margin_percentage": 13.4834
+            },
+            {
+                "dimension": "Central",
+                "revenue": 501239.8908,
+                "profit": 39706.3625,
+                "quantity": 8780.0,
+                "unique_orders": 1175,
+                "line_items": 2323,
+                "profit_margin_percentage": 7.9216
+            },
+            {
+                "dimension": "South",
+                "revenue": 391721.905,
+                "profit": 46749.4303,
+                "quantity": 6209.0,
+                "unique_orders": 822,
+                "line_items": 1620,
+                "profit_margin_percentage": 11.9343
+            }
+        ],
+        "Segment": [
+            {
+                "dimension": "Consumer",
+                "revenue": 1161401.345,
+                "profit": 134119.2092,
+                "quantity": 19521.0,
+                "unique_orders": 2586,
+                "line_items": 5191,
+                "profit_margin_percentage": 11.5481
+            },
+            {
+                "dimension": "Corporate",
+                "revenue": 706146.3668,
+                "profit": 91979.134,
+                "quantity": 11608.0,
+                "unique_orders": 1514,
+                "line_items": 3020,
+                "profit_margin_percentage": 13.0255
+            },
+            {
+                "dimension": "Home Office",
+                "revenue": 429653.1485,
+                "profit": 60298.6785,
+                "quantity": 6744.0,
+                "unique_orders": 909,
+                "line_items": 1783,
+                "profit_margin_percentage": 14.0343
+            }
+        ],
+        "Category": [
+            {
+                "dimension": "Technology",
+                "revenue": 836154.033,
+                "profit": 145454.9481,
+                "quantity": 6939.0,
+                "unique_orders": 1544,
+                "line_items": 1847,
+                "profit_margin_percentage": 17.3957
+            },
+            {
+                "dimension": "Furniture",
+                "revenue": 741999.7953,
+                "profit": 18451.2728,
+                "quantity": 8028.0,
+                "unique_orders": 1764,
+                "line_items": 2121,
+                "profit_margin_percentage": 2.4867
+            },
+            {
+                "dimension": "Office Supplies",
+                "revenue": 719047.032,
+                "profit": 122490.8008,
+                "quantity": 22906.0,
+                "unique_orders": 3742,
+                "line_items": 6026,
+                "profit_margin_percentage": 17.0352
+            }
+        ],
+        "Sub-Category": [
+            {
+                "dimension": "Phones",
+                "revenue": 330007.054,
+                "profit": 44515.7306,
+                "quantity": 3289.0,
+                "unique_orders": 814,
+                "line_items": 889,
+                "profit_margin_percentage": 13.4893
+            },
+            {
+                "dimension": "Chairs",
+                "revenue": 328449.103,
+                "profit": 26590.1663,
+                "quantity": 2356.0,
+                "unique_orders": 576,
+                "line_items": 617,
+                "profit_margin_percentage": 8.0957
+            },
+            {
+                "dimension": "Storage",
+                "revenue": 223843.608,
+                "profit": 21278.8264,
+                "quantity": 3158.0,
+                "unique_orders": 777,
+                "line_items": 846,
+                "profit_margin_percentage": 9.5061
+            },
+            {
+                "dimension": "Tables",
+                "revenue": 206965.532,
+                "profit": -17725.4811,
+                "quantity": 1241.0,
+                "unique_orders": 307,
+                "line_items": 319,
+                "profit_margin_percentage": -8.5645
+            },
+            {
+                "dimension": "Binders",
+                "revenue": 203412.733,
+                "profit": 30221.7633,
+                "quantity": 5974.0,
+                "unique_orders": 1316,
+                "line_items": 1523,
+                "profit_margin_percentage": 14.8574
+            },
+            {
+                "dimension": "Machines",
+                "revenue": 189238.631,
+                "profit": 3384.7569,
+                "quantity": 440.0,
+                "unique_orders": 112,
+                "line_items": 115,
+                "profit_margin_percentage": 1.7886
+            },
+            {
+                "dimension": "Accessories",
+                "revenue": 167380.318,
+                "profit": 41936.6357,
+                "quantity": 2976.0,
+                "unique_orders": 718,
+                "line_items": 775,
+                "profit_margin_percentage": 25.0547
+            },
+            {
+                "dimension": "Copiers",
+                "revenue": 149528.03,
+                "profit": 55617.8249,
+                "quantity": 234.0,
+                "unique_orders": 68,
+                "line_items": 68,
+                "profit_margin_percentage": 37.1956
+            },
+            {
+                "dimension": "Bookcases",
+                "revenue": 114879.9963,
+                "profit": -3472.556,
+                "quantity": 868.0,
+                "unique_orders": 224,
+                "line_items": 228,
+                "profit_margin_percentage": -3.0228
+            },
+            {
+                "dimension": "Appliances",
+                "revenue": 107532.161,
+                "profit": 18138.0054,
+                "quantity": 1729.0,
+                "unique_orders": 451,
+                "line_items": 466,
+                "profit_margin_percentage": 16.8675
+            },
+            {
+                "dimension": "Furnishings",
+                "revenue": 91705.164,
+                "profit": 13059.1436,
+                "quantity": 3563.0,
+                "unique_orders": 877,
+                "line_items": 957,
+                "profit_margin_percentage": 14.2404
+            },
+            {
+                "dimension": "Paper",
+                "revenue": 78479.206,
+                "profit": 34053.5693,
+                "quantity": 5178.0,
+                "unique_orders": 1191,
+                "line_items": 1370,
+                "profit_margin_percentage": 43.3918
+            },
+            {
+                "dimension": "Supplies",
+                "revenue": 46673.538,
+                "profit": -1189.0995,
+                "quantity": 647.0,
+                "unique_orders": 187,
+                "line_items": 190,
+                "profit_margin_percentage": -2.5477
+            },
+            {
+                "dimension": "Art",
+                "revenue": 27118.792,
+                "profit": 6527.787,
+                "quantity": 3000.0,
+                "unique_orders": 731,
+                "line_items": 796,
+                "profit_margin_percentage": 24.0711
+            },
+            {
+                "dimension": "Envelopes",
+                "revenue": 16476.402,
+                "profit": 6964.1767,
+                "quantity": 906.0,
+                "unique_orders": 249,
+                "line_items": 254,
+                "profit_margin_percentage": 42.2676
+            },
+            {
+                "dimension": "Labels",
+                "revenue": 12486.312,
+                "profit": 5546.254,
+                "quantity": 1400.0,
+                "unique_orders": 346,
+                "line_items": 364,
+                "profit_margin_percentage": 44.4187
+            },
+            {
+                "dimension": "Fasteners",
+                "revenue": 3024.28,
+                "profit": 949.5182,
+                "quantity": 914.0,
+                "unique_orders": 215,
+                "line_items": 217,
+                "profit_margin_percentage": 31.3965
+            }
+        ],
+        "Ship Mode": [
+            {
+                "dimension": "Standard Class",
+                "revenue": 1358215.743,
+                "profit": 164088.7875,
+                "quantity": 22797.0,
+                "unique_orders": 2994,
+                "line_items": 5968,
+                "profit_margin_percentage": 12.0812
+            },
+            {
+                "dimension": "Second Class",
+                "revenue": 459193.5694,
+                "profit": 57446.6354,
+                "quantity": 7423.0,
+                "unique_orders": 964,
+                "line_items": 1945,
+                "profit_margin_percentage": 12.5103
+            },
+            {
+                "dimension": "First Class",
+                "revenue": 351428.4229,
+                "profit": 48969.8399,
+                "quantity": 5693.0,
+                "unique_orders": 787,
+                "line_items": 1538,
+                "profit_margin_percentage": 13.9345
+            },
+            {
+                "dimension": "Same Day",
+                "revenue": 128363.125,
+                "profit": 15891.7589,
+                "quantity": 1960.0,
+                "unique_orders": 264,
+                "line_items": 543,
+                "profit_margin_percentage": 12.3803
+            }
+        ]
+    }
+}

@@ -1,0 +1,127 @@
+{
+    "total_checks": 17,
+    "passed_checks": 17,
+    "failed_checks": 0,
+    "validation_status": "PASS",
+    "checks": [
+        {
+            "check": "missing_values",
+            "description": "Records must not contain missing values.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "duplicate_records",
+            "description": "Exact duplicate records are not permitted.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "duplicate_row_ids",
+            "description": "Row identifiers must be unique.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_row_id",
+            "description": "Row ID must not be missing or blank.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_order_id",
+            "description": "Order ID must not be missing or blank.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_customer_id",
+            "description": "Customer ID must not be missing or blank.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_product_id",
+            "description": "Product ID must not be missing or blank.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "finite_numeric_values",
+            "description": "All numerical business values must be finite.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "positive_integer_row_ids",
+            "description": "Row IDs must be positive integers.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "positive_sales",
+            "description": "Sales values must be greater than zero.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "positive_integer_quantity",
+            "description": "Quantity must be a positive integer.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_discount_range",
+            "description": "Discount must be between zero and one.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_order_dates",
+            "description": "Order dates must follow the expected source format.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_ship_dates",
+            "description": "Shipping dates must follow the expected source format.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "valid_shipping_sequence",
+            "description": "Shipping dates must not precede order dates.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "nonblank_text_fields",
+            "description": "Text fields must not contain blank values.",
+            "invalid_count": 0,
+            "unit": "rows",
+            "status": "PASS"
+        },
+        {
+            "check": "order_level_consistency",
+            "description": "Records sharing an order ID must have consistent order details.",
+            "invalid_count": 0,
+            "unit": "orders",
+            "status": "PASS"
+        }
+    ]
+}
