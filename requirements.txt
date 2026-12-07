@@ -1,0 +1,28 @@
+# ==========================================================
+# Project: SQL Business Intelligence with Vanna AI
+# Organization: Cynaris Solutions
+# Python: 3.11.9
+# ==========================================================
+
+# AI framework and vector storage
+vanna[chromadb,ollama]==0.7.9
+chromadb==0.6.3
+ollama==0.6.5
+
+# Data processing
+numpy==1.26.4
+pandas==2.2.3
+
+# SQL parsing and validation
+sqlglot==30.38.0
+
+# Business intelligence and visualization
+plotly==6.1.2
+streamlit==1.68.0
+
+# Automated testing and coverage
+pytest==8.3.5
+pytest-cov==7.1.0
+
+# Code quality and formatting
+ruff==0.17.6
