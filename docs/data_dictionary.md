@@ -343,4 +343,3 @@ version control.
 The application must not invent unavailable business attributes
 
 or claim to provide real-time analytics.
-
