@@ -1,0 +1,129 @@
+{
+    "database_status": "PASS",
+    "database_engine": "SQLite",
+    "sqlite_version": "3.45.1",
+    "table_name": "order_items",
+    "integrity_check": "PASS",
+    "schema_check": "PASS",
+    "primary_key_check": "PASS",
+    "record_level_integrity": "PASS",
+    "index_count": 6,
+    "indexes": [
+        "idx_order_items_category_subcategory",
+        "idx_order_items_customer_id",
+        "idx_order_items_order_date",
+        "idx_order_items_order_id",
+        "idx_order_items_product_id",
+        "idx_order_items_region_segment"
+    ],
+    "business_metrics": {
+        "records": 9994,
+        "unique_row_ids": 9994,
+        "unique_orders": 5009,
+        "unique_customers": 793,
+        "unique_products": 1862,
+        "total_quantity": 37873,
+        "total_revenue": 2297200.8603,
+        "total_profit": 286397.0217,
+        "profit_margin_percentage": 12.467217240315605,
+        "average_order_value": 458.6146656618087,
+        "average_discount_percentage": 15.62027216329798,
+        "loss_making_records": 1871,
+        "total_negative_profit": -156131.2857,
+        "columns": 21
+    },
+    "reconciliation": {
+        "status": "PASS",
+        "total_checks": 14,
+        "passed_checks": 14,
+        "failed_checks": 0,
+        "checks": [
+            {
+                "metric": "records",
+                "expected": 9994,
+                "actual": 9994,
+                "status": "PASS"
+            },
+            {
+                "metric": "columns",
+                "expected": 21,
+                "actual": 21,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_row_ids",
+                "expected": 9994,
+                "actual": 9994,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_orders",
+                "expected": 5009,
+                "actual": 5009,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_customers",
+                "expected": 793,
+                "actual": 793,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_products",
+                "expected": 1862,
+                "actual": 1862,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_quantity",
+                "expected": 37873,
+                "actual": 37873,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_revenue",
+                "expected": 2297200.8603000003,
+                "actual": 2297200.8603,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_profit",
+                "expected": 286397.0217,
+                "actual": 286397.0217,
+                "status": "PASS"
+            },
+            {
+                "metric": "profit_margin_percentage",
+                "expected": 12.467217240315604,
+                "actual": 12.467217240315605,
+                "status": "PASS"
+            },
+            {
+                "metric": "average_order_value",
+                "expected": 458.61466566180883,
+                "actual": 458.6146656618087,
+                "status": "PASS"
+            },
+            {
+                "metric": "average_discount_percentage",
+                "expected": 15.620272163297976,
+                "actual": 15.62027216329798,
+                "status": "PASS"
+            },
+            {
+                "metric": "loss_making_records",
+                "expected": 1871,
+                "actual": 1871,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_negative_profit",
+                "expected": -156131.2857,
+                "actual": -156131.2857,
+                "status": "PASS"
+            }
+        ]
+    },
+    "database_file": "superstore.db",
+    "database_size_bytes": 3969024
+}
