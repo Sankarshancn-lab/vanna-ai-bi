@@ -56,3 +56,11 @@ logs/
 
 # Downloaded archives
 *.zip
+# Additional development artifacts
+.venv_backup/
+.ruff_cache/
+.coverage.*
+
+# Generated reports
+reports/coverage/
+reports/figures/*.html
