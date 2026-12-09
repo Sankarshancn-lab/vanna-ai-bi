@@ -42,20 +42,26 @@ def apply_theme(
             "text": title,
             "x": 0.03,
             "xanchor": "left",
-            "font": {"size": 24},
+            "font": {
+                "size": 23,
+                "color": TEXT_COLOR,
+            },
         },
         font={
-            "family": "Arial",
+            "family": "Arial, sans-serif",
             "size": 13,
             "color": TEXT_COLOR,
         },
         height=height,
+        autosize=True,
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        margin={"l": 75, "r": 55, "t": 100, "b": 75},
+        margin={"l": 80, "r": 60, "t": 105, "b": 90},
         hoverlabel={
             "bgcolor": "#FFFFFF",
             "font_size": 13,
+            "bordercolor": "#CBD5E1",
+            "font_color": TEXT_COLOR,
         },
         colorway=list(COLOR_PALETTE),
         legend={
@@ -70,11 +76,15 @@ def apply_theme(
     figure.update_xaxes(
         gridcolor=GRID_COLOR,
         zerolinecolor=GRID_COLOR,
+        automargin=True,
+        tickfont={"size": 12},
     )
 
     figure.update_yaxes(
         gridcolor=GRID_COLOR,
         zerolinecolor=GRID_COLOR,
+        automargin=True,
+        tickfont={"size": 12},
     )
 
     return figure
@@ -117,6 +127,8 @@ def create_kpi_dashboard(
     """Create an executive dashboard containing six business KPIs."""
     kpis = calculate_business_kpis(dataframe)
 
+    profit_color = POSITIVE_COLOR if kpis["total_profit"] >= 0 else NEGATIVE_COLOR
+
     metrics = (
         (
             "Total Revenue",
@@ -130,35 +142,35 @@ def create_kpi_dashboard(
             kpis["total_profit"],
             ",.2f",
             "",
-            POSITIVE_COLOR,
+            profit_color,
         ),
         (
             "Profit Margin",
             kpis["profit_margin_percentage"],
             ".2f",
             "%",
-            POSITIVE_COLOR,
+            profit_color,
         ),
         (
             "Total Orders",
             kpis["total_orders"],
             ",.0f",
             "",
-            "#7C3AED",
+            TEXT_COLOR,
         ),
         (
             "Unique Customers",
             kpis["total_customers"],
             ",.0f",
             "",
-            "#0891B2",
+            TEXT_COLOR,
         ),
         (
             "Average Order Value",
             kpis["average_order_value"],
             ",.2f",
             "",
-            "#D97706",
+            PRIMARY_COLOR,
         ),
     )
 
@@ -169,8 +181,8 @@ def create_kpi_dashboard(
             [{"type": "indicator"}] * 3,
             [{"type": "indicator"}] * 3,
         ],
-        horizontal_spacing=0.08,
-        vertical_spacing=0.20,
+        horizontal_spacing=0.06,
+        vertical_spacing=0.15,
     )
 
     for index, metric in enumerate(metrics):
@@ -182,13 +194,16 @@ def create_kpi_dashboard(
                 value=value,
                 title={
                     "text": label,
-                    "font": {"size": 17},
+                    "font": {
+                        "size": 15,
+                        "color": "#64748B",
+                    },
                 },
                 number={
                     "valueformat": value_format,
                     "suffix": suffix,
                     "font": {
-                        "size": 38,
+                        "size": 30,
                         "color": color,
                     },
                 },
@@ -197,11 +212,61 @@ def create_kpi_dashboard(
             col=index % 3 + 1,
         )
 
-    return apply_theme(
-        figure,
-        "Executive Business Performance Dashboard",
-        height=600,
+    for trace in figure.data:
+        x0, x1 = trace.domain.x
+        y0, y1 = trace.domain.y
+
+        figure.add_shape(
+            type="rect",
+            xref="paper",
+            yref="paper",
+            x0=x0,
+            x1=x1,
+            y0=y0,
+            y1=y1,
+            fillcolor="#F8FAFC",
+            line={
+                "color": "#E2E8F0",
+                "width": 1,
+            },
+            layer="below",
+        )
+
+    dates = pd.to_datetime(
+        dataframe["Order Date"],
+        format=DATE_FORMAT,
+        errors="raise",
     )
+
+    start_date = dates.min().strftime("%d %b %Y")
+    end_date = dates.max().strftime("%d %b %Y")
+
+    figure = apply_theme(
+        figure,
+        "Executive Business Performance",
+        height=440,
+    )
+
+    figure.add_annotation(
+        xref="paper",
+        yref="paper",
+        x=0,
+        y=1.08,
+        text=f"Reporting period: {start_date} - {end_date}",
+        showarrow=False,
+        xanchor="left",
+        font={
+            "size": 12,
+            "color": "#64748B",
+        },
+    )
+
+    figure.update_layout(
+        margin={"l": 35, "r": 35, "t": 110, "b": 35},
+        showlegend=False,
+    )
+
+    return figure
 
 
 def create_monthly_trends(
@@ -239,7 +304,10 @@ def create_monthly_trends(
             y=monthly["Revenue"],
             mode="lines+markers",
             name="Revenue",
-            line={"color": PRIMARY_COLOR, "width": 2.5},
+            line={
+                "color": PRIMARY_COLOR,
+                "width": 2.5,
+            },
             fill="tozeroy",
             fillcolor="rgba(37,99,235,0.08)",
             hovertemplate=("%{x|%b %Y}<br>Revenue: %{y:,.2f}<extra></extra>"),
@@ -259,6 +327,7 @@ def create_monthly_trends(
                 "width": 3,
                 "dash": "dash",
             },
+            hovertemplate=("%{x|%b %Y}<br>Rolling average: %{y:,.2f}<extra></extra>"),
         ),
         row=1,
         col=1,
@@ -295,15 +364,25 @@ def create_monthly_trends(
 
     figure.update_xaxes(
         title_text="Order Month",
+        tickformat="%b %Y",
+        dtick="M6",
+        tickangle=-30,
         row=2,
         col=1,
     )
 
-    return apply_theme(
+    figure = apply_theme(
         figure,
         "Monthly Revenue and Profitability Trends",
-        height=800,
+        height=720,
     )
+
+    figure.update_layout(
+        hovermode="x unified",
+        margin={"l": 85, "r": 55, "t": 115, "b": 110},
+    )
+
+    return figure
 
 
 def create_product_treemap(
@@ -341,11 +420,27 @@ def create_product_treemap(
     )
 
     figure.update_traces(
-        textinfo="label+value+percent parent",
-        marker={"line": {"width": 2, "color": "white"}},
+        texttemplate=(
+            "<b>%{label}</b><br>%{value:,.2f}<br>%{percentParent:.1%} of parent"
+        ),
+        marker={
+            "line": {
+                "width": 2,
+                "color": "white",
+            },
+        },
     )
 
-    figure.update_coloraxes(colorbar_title="Profit margin (%)")
+    figure.update_layout(
+        uniformtext={
+            "minsize": 10,
+            "mode": "hide",
+        },
+    )
+
+    figure.update_coloraxes(
+        colorbar_title="Profit margin (%)",
+    )
 
     return apply_theme(
         figure,
@@ -388,9 +483,12 @@ def create_regional_heatmap(
     )
 
     figure.update_traces(
+        texttemplate="%{z:.2f}%",
+        xgap=2,
+        ygap=2,
         hovertemplate=(
             "Region: %{y}<br>Segment: %{x}<br>Profit margin: %{z:.2f}%<extra></extra>"
-        )
+        ),
     )
 
     return apply_theme(
@@ -403,15 +501,15 @@ def create_regional_heatmap(
 def create_discount_analysis(
     dataframe: pd.DataFrame,
 ) -> go.Figure:
-    """Analyze transaction profitability across discount levels."""
+    """Analyze associations between discounts and order-line profit."""
     figure = px.scatter(
         dataframe,
         x="Discount Percentage",
         y="Profit",
         color="Category",
         size="Sales",
-        size_max=28,
-        opacity=0.55,
+        size_max=22,
+        opacity=0.40,
         color_discrete_sequence=list(COLOR_PALETTE),
         hover_data={
             "Sub-Category": True,
@@ -421,7 +519,8 @@ def create_discount_analysis(
         },
         labels={
             "Discount Percentage": "Discount (%)",
-            "Profit": "Transaction Profit",
+            "Profit": "Order-Line Profit",
+            "Sales": "Revenue",
         },
     )
 
@@ -433,11 +532,40 @@ def create_discount_analysis(
         annotation_position="top right",
     )
 
-    return apply_theme(
-        figure,
-        "Discount Effectiveness and Transaction Profitability",
-        height=700,
+    figure.update_xaxes(
+        ticksuffix="%",
+        dtick=10,
     )
+
+    figure.update_yaxes(
+        tickformat=",.0f",
+    )
+
+    figure = apply_theme(
+        figure,
+        "Discount Levels and Order-Line Profitability",
+        height=650,
+    )
+
+    figure.add_annotation(
+        xref="paper",
+        yref="paper",
+        x=0,
+        y=-0.17,
+        text="Marker size represents order-line revenue.",
+        showarrow=False,
+        xanchor="left",
+        font={
+            "size": 11,
+            "color": "#64748B",
+        },
+    )
+
+    figure.update_layout(
+        margin={"l": 85, "r": 55, "t": 110, "b": 115},
+    )
+
+    return figure
 
 
 def create_profit_waterfall(
@@ -451,6 +579,34 @@ def create_profit_waterfall(
     labels = grouped.index.tolist() + ["Total Profit"]
     values = grouped.tolist() + [0]
 
+    total_profit = float(grouped.sum())
+
+    custom_data = [
+        [float(value), float(running)]
+        for value, running in zip(
+            grouped,
+            grouped.cumsum(),
+            strict=True,
+        )
+    ]
+
+    custom_data.append(
+        [total_profit, total_profit],
+    )
+
+    hover_templates = [
+        (
+            "<b>%{x}</b><br>"
+            "Individual contribution: %{customdata[0]:,.2f}<br>"
+            "Cumulative profit: %{customdata[1]:,.2f}"
+            "<extra></extra>"
+        )
+    ] * len(grouped)
+
+    hover_templates.append(
+        "<b>Total Profit</b><br>Net profit: %{customdata[0]:,.2f}<extra></extra>"
+    )
+
     figure = go.Figure(
         go.Waterfall(
             name="Profit contribution",
@@ -462,38 +618,59 @@ def create_profit_waterfall(
                 "line": {
                     "color": "#94A3B8",
                     "dash": "dot",
-                }
+                },
             },
-            increasing={"marker": {"color": POSITIVE_COLOR}},
-            decreasing={"marker": {"color": NEGATIVE_COLOR}},
-            totals={"marker": {"color": PRIMARY_COLOR}},
-            hovertemplate=("%{x}<br>Profit contribution: %{y:,.2f}<extra></extra>"),
+            increasing={
+                "marker": {"color": POSITIVE_COLOR},
+            },
+            decreasing={
+                "marker": {"color": NEGATIVE_COLOR},
+            },
+            totals={
+                "marker": {"color": PRIMARY_COLOR},
+            },
+            customdata=custom_data,
+            hovertemplate=hover_templates,
         )
     )
 
-    figure.update_xaxes(tickangle=-40)
-    figure.update_yaxes(title_text="Cumulative Profit")
-
-    return apply_theme(
-        figure,
-        "Product Subcategory Profit Contribution Waterfall",
-        height=750,
+    figure.update_xaxes(
+        tickangle=-40,
     )
+
+    figure.update_yaxes(
+        title_text="Cumulative Profit",
+        tickformat=",.0f",
+    )
+
+    figure = apply_theme(
+        figure,
+        "Product Subcategory Profit Contribution",
+        height=720,
+    )
+
+    figure.update_layout(
+        margin={"l": 90, "r": 50, "t": 100, "b": 150},
+        showlegend=False,
+    )
+
+    return figure
 
 
 def create_shipping_distribution(
     dataframe: pd.DataFrame,
 ) -> go.Figure:
     """Compare order-level shipping duration by shipping mode."""
-    orders = dataframe.drop_duplicates(subset=["Order ID"]).copy()
+    orders = dataframe.drop_duplicates(
+        subset=["Order ID"],
+    ).copy()
 
-    figure = px.violin(
+    figure = px.box(
         orders,
         x="Ship Mode",
         y="Shipping Days",
         color="Ship Mode",
-        box=True,
-        points=False,
+        points="outliers",
         color_discrete_sequence=list(COLOR_PALETTE),
         category_orders={
             "Ship Mode": [
@@ -501,7 +678,7 @@ def create_shipping_distribution(
                 "First Class",
                 "Second Class",
                 "Standard Class",
-            ]
+            ],
         },
         labels={
             "Shipping Days": "Shipping Duration (Days)",
@@ -510,17 +687,27 @@ def create_shipping_distribution(
     )
 
     figure.update_traces(
-        meanline_visible=True,
-        spanmode="hard",
+        boxmean=True,
+        marker={"size": 5},
     )
 
-    figure.update_layout(showlegend=False)
+    figure.update_yaxes(
+        dtick=1,
+        rangemode="tozero",
+    )
 
-    return apply_theme(
+    figure = apply_theme(
         figure,
         "Order-Level Shipping Duration Distribution",
-        height=650,
+        height=570,
     )
+
+    figure.update_layout(
+        showlegend=False,
+        boxgap=0.45,
+    )
+
+    return figure
 
 
 def create_product_pareto(
@@ -546,6 +733,8 @@ def create_product_pareto(
             "Rank",
         ].iloc[0]
     )
+
+    product_share = threshold / len(products) * 100
 
     figure = go.Figure()
 
@@ -583,14 +772,16 @@ def create_product_pareto(
     figure.add_annotation(
         x=threshold,
         y=80,
-        text=f"{threshold:,} products",
+        text=(f"<b>{threshold:,} products</b><br>{product_share:.1f}% of portfolio"),
         showarrow=True,
         arrowhead=2,
         ax=65,
         ay=-55,
     )
 
-    figure.update_xaxes(title_text="Products Ranked by Revenue")
+    figure.update_xaxes(
+        title_text="Products Ranked by Revenue",
+    )
 
     figure.update_yaxes(
         title_text="Cumulative Revenue (%)",
@@ -599,8 +790,8 @@ def create_product_pareto(
 
     return apply_theme(
         figure,
-        "Product Revenue Concentration — Pareto Analysis",
-        height=650,
+        "Product Revenue Concentration - Pareto Analysis",
+        height=620,
     )
 
 
@@ -612,25 +803,56 @@ def generate_all_visualizations(
     working = prepare_visualization_data(dataframe)
 
     output_directory = Path(output_directory)
-    output_directory.mkdir(parents=True, exist_ok=True)
+    output_directory.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     chart_builders = (
-        ("01_executive_kpi_dashboard", create_kpi_dashboard),
-        ("02_monthly_revenue_profit", create_monthly_trends),
-        ("03_product_hierarchy_treemap", create_product_treemap),
-        ("04_regional_profitability_heatmap", create_regional_heatmap),
-        ("05_discount_profitability", create_discount_analysis),
-        ("06_profit_contribution_waterfall", create_profit_waterfall),
-        ("07_shipping_duration_distribution", create_shipping_distribution),
-        ("08_product_revenue_pareto", create_product_pareto),
+        (
+            "01_executive_kpi_dashboard",
+            create_kpi_dashboard,
+        ),
+        (
+            "02_monthly_revenue_profit",
+            create_monthly_trends,
+        ),
+        (
+            "03_product_hierarchy_treemap",
+            create_product_treemap,
+        ),
+        (
+            "04_regional_profitability_heatmap",
+            create_regional_heatmap,
+        ),
+        (
+            "05_discount_profitability",
+            create_discount_analysis,
+        ),
+        (
+            "06_profit_contribution_waterfall",
+            create_profit_waterfall,
+        ),
+        (
+            "07_shipping_duration_distribution",
+            create_shipping_distribution,
+        ),
+        (
+            "08_product_revenue_pareto",
+            create_product_pareto,
+        ),
     )
 
     generated_files = []
 
     for filename, builder in chart_builders:
-        logger.info("Generating visualization: %s", filename)
+        logger.info(
+            "Generating visualization: %s",
+            filename,
+        )
 
         figure = builder(working)
+
         output_path = output_directory / f"{filename}.html"
 
         figure.write_html(
@@ -652,6 +874,9 @@ def generate_all_visualizations(
 
         generated_files.append(output_path)
 
-        logger.info("Visualization saved: %s", output_path.name)
+        logger.info(
+            "Visualization saved: %s",
+            output_path.name,
+        )
 
     return generated_files
