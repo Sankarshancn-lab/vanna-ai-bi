@@ -1,0 +1,167 @@
+{
+    "preprocessing_status": "PASS",
+    "source_records": 9994,
+    "processed_records": 9994,
+    "source_columns": 21,
+    "processed_columns": 21,
+    "records_removed": 0,
+    "missing_values": 0,
+    "duplicate_records": 0,
+    "date_format": "%Y-%m-%d",
+    "encoding": "utf-8",
+    "column_mapping": {
+        "Row ID": "row_id",
+        "Order ID": "order_id",
+        "Order Date": "order_date",
+        "Ship Date": "ship_date",
+        "Ship Mode": "ship_mode",
+        "Customer ID": "customer_id",
+        "Customer Name": "customer_name",
+        "Segment": "segment",
+        "Country": "country",
+        "City": "city",
+        "State": "state",
+        "Postal Code": "postal_code",
+        "Region": "region",
+        "Product ID": "product_id",
+        "Category": "category",
+        "Sub-Category": "sub_category",
+        "Product Name": "product_name",
+        "Sales": "sales",
+        "Quantity": "quantity",
+        "Discount": "discount",
+        "Profit": "profit"
+    },
+    "processed_data_types": {
+        "row_id": "int64",
+        "order_id": "string",
+        "order_date": "string",
+        "ship_date": "string",
+        "ship_mode": "string",
+        "customer_id": "string",
+        "customer_name": "string",
+        "segment": "string",
+        "country": "string",
+        "city": "string",
+        "state": "string",
+        "postal_code": "string",
+        "region": "string",
+        "product_id": "string",
+        "category": "string",
+        "sub_category": "string",
+        "product_name": "string",
+        "sales": "float64",
+        "quantity": "int64",
+        "discount": "float64",
+        "profit": "float64"
+    },
+    "business_metrics": {
+        "records": 9994,
+        "columns": 21,
+        "unique_row_ids": 9994,
+        "unique_orders": 5009,
+        "unique_customers": 793,
+        "unique_products": 1862,
+        "total_quantity": 37873,
+        "total_revenue": 2297200.8603000003,
+        "total_profit": 286397.0217,
+        "profit_margin_percentage": 12.467217240315604,
+        "average_order_value": 458.61466566180883,
+        "average_discount_percentage": 15.620272163297976,
+        "loss_making_records": 1871,
+        "total_negative_profit": -156131.2857
+    },
+    "reconciliation": {
+        "reconciliation_status": "PASS",
+        "record_level_integrity": "PASS",
+        "total_checks": 14,
+        "passed_checks": 14,
+        "failed_checks": 0,
+        "checks": [
+            {
+                "metric": "records",
+                "original": 9994,
+                "processed": 9994,
+                "status": "PASS"
+            },
+            {
+                "metric": "columns",
+                "original": 21,
+                "processed": 21,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_row_ids",
+                "original": 9994,
+                "processed": 9994,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_orders",
+                "original": 5009,
+                "processed": 5009,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_customers",
+                "original": 793,
+                "processed": 793,
+                "status": "PASS"
+            },
+            {
+                "metric": "unique_products",
+                "original": 1862,
+                "processed": 1862,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_quantity",
+                "original": 37873,
+                "processed": 37873,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_revenue",
+                "original": 2297200.8603000003,
+                "processed": 2297200.8603000003,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_profit",
+                "original": 286397.0217,
+                "processed": 286397.0217,
+                "status": "PASS"
+            },
+            {
+                "metric": "profit_margin_percentage",
+                "original": 12.467217240315604,
+                "processed": 12.467217240315604,
+                "status": "PASS"
+            },
+            {
+                "metric": "average_order_value",
+                "original": 458.61466566180883,
+                "processed": 458.61466566180883,
+                "status": "PASS"
+            },
+            {
+                "metric": "average_discount_percentage",
+                "original": 15.620272163297976,
+                "processed": 15.620272163297976,
+                "status": "PASS"
+            },
+            {
+                "metric": "loss_making_records",
+                "original": 1871,
+                "processed": 1871,
+                "status": "PASS"
+            },
+            {
+                "metric": "total_negative_profit",
+                "original": -156131.2857,
+                "processed": -156131.2857,
+                "status": "PASS"
+            }
+        ]
+    }
+}
