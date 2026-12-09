@@ -1,0 +1,82 @@
+[
+    {
+        "question": "What is the total revenue?",
+        "sql": "SELECT SUM(sales) AS total_revenue FROM order_items"
+    },
+    {
+        "question": "What is the total profit?",
+        "sql": "SELECT SUM(profit) AS total_profit FROM order_items"
+    },
+    {
+        "question": "How many unique orders were placed?",
+        "sql": "SELECT COUNT(DISTINCT order_id) AS total_orders FROM order_items"
+    },
+    {
+        "question": "How many unique customers are there?",
+        "sql": "SELECT COUNT(DISTINCT customer_id) AS total_customers FROM order_items"
+    },
+    {
+        "question": "What is the overall profit margin percentage?",
+        "sql": "SELECT 100.0 * SUM(profit) / NULLIF(SUM(sales), 0) AS profit_margin_percentage FROM order_items"
+    },
+    {
+        "question": "What is the average order value?",
+        "sql": "SELECT SUM(sales) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value FROM order_items"
+    },
+    {
+        "question": "Show total revenue by product category.",
+        "sql": "SELECT category, SUM(sales) AS total_revenue FROM order_items GROUP BY category ORDER BY total_revenue DESC, category"
+    },
+    {
+        "question": "Show total profit by region.",
+        "sql": "SELECT region, SUM(profit) AS total_profit FROM order_items GROUP BY region ORDER BY total_profit DESC, region"
+    },
+    {
+        "question": "Show monthly revenue trends.",
+        "sql": "SELECT STRFTIME('%Y-%m', order_date) AS order_month, SUM(sales) AS total_revenue FROM order_items GROUP BY order_month ORDER BY order_month"
+    },
+    {
+        "question": "Show annual revenue and profit.",
+        "sql": "SELECT STRFTIME('%Y', order_date) AS order_year, SUM(sales) AS total_revenue, SUM(profit) AS total_profit FROM order_items GROUP BY order_year ORDER BY order_year"
+    },
+    {
+        "question": "Which five customers generated the most revenue?",
+        "sql": "SELECT customer_id, SUM(sales) AS total_revenue FROM order_items GROUP BY customer_id ORDER BY total_revenue DESC, customer_id LIMIT 5"
+    },
+    {
+        "question": "Which five products generated the most revenue?",
+        "sql": "SELECT product_id, SUM(sales) AS total_revenue FROM order_items GROUP BY product_id ORDER BY total_revenue DESC, product_id LIMIT 5"
+    },
+    {
+        "question": "Show revenue and profit by customer segment.",
+        "sql": "SELECT segment, SUM(sales) AS total_revenue, SUM(profit) AS total_profit FROM order_items GROUP BY segment ORDER BY total_revenue DESC, segment"
+    },
+    {
+        "question": "Which product subcategories generated an overall loss?",
+        "sql": "SELECT category, sub_category, SUM(profit) AS total_profit FROM order_items GROUP BY category, sub_category HAVING SUM(profit) < 0 ORDER BY total_profit, category, sub_category"
+    },
+    {
+        "question": "How many units were sold in each product category?",
+        "sql": "SELECT category, SUM(quantity) AS total_units FROM order_items GROUP BY category ORDER BY total_units DESC, category"
+    },
+    {
+        "question": "What is the average discount percentage by category?",
+        "sql": "SELECT category, AVG(discount) * 100.0 AS average_discount_percentage FROM order_items GROUP BY category ORDER BY average_discount_percentage DESC, category"
+    },
+    {
+        "question": "How many orders used each shipping mode?",
+        "sql": "SELECT ship_mode, COUNT(DISTINCT order_id) AS total_orders FROM order_items GROUP BY ship_mode ORDER BY total_orders DESC, ship_mode"
+    },
+    {
+        "question": "What is the average shipping duration in days per order?",
+        "sql": "SELECT AVG(JULIANDAY(ship_date) - JULIANDAY(order_date)) AS average_shipping_days FROM (SELECT DISTINCT order_id, order_date, ship_date FROM order_items) AS orders"
+    },
+    {
+        "question": "Show the number of loss-making order lines.",
+        "sql": "SELECT COUNT(*) AS loss_making_lines FROM order_items WHERE profit < 0"
+    },
+    {
+        "question": "Show the profit margin percentage for each region.",
+        "sql": "SELECT region, 100.0 * SUM(profit) / NULLIF(SUM(sales), 0) AS profit_margin_percentage FROM order_items GROUP BY region ORDER BY profit_margin_percentage DESC, region"
+    }
+]
