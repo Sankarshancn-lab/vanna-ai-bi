@@ -1,0 +1,477 @@
+{
+  "created_utc": "2026-12-18T12:40:35.815739+00:00",
+  "model": "qwen2.5-coder:3b",
+  "training_fingerprint": "cfd06a11203fed729621cf59e0fd7185691a44abb95357dbccbdf97481ed0e26",
+  "versions": {
+    "vanna": "0.7.9",
+    "chromadb": "0.6.3",
+    "sqlglot": "30.38.0"
+  },
+  "comparison": "Exact text/counts; numeric tolerance; aliases ignored",
+  "summary": {
+    "questions": 10,
+    "validation_passed": 10,
+    "execution_passed": 10,
+    "result_matches": 10,
+    "execution_accuracy_percent": 100.0,
+    "mean_generation_attempt_seconds": 1.2145041500003573
+  },
+  "cases": [
+    {
+      "id": "E01",
+      "question": "What was the total revenue in the West region during 2016?",
+      "reference_sql": "SELECT SUM(sales) FROM order_items WHERE region = 'West' AND order_date >= '2016-01-01' AND order_date < '2017-01-01'",
+      "ordered": true,
+      "reference_rows": 1,
+      "reference_preview": [
+        [
+          187480.1765
+        ]
+      ],
+      "generated_sql": "SELECT SUM(sales) AS total_revenue FROM order_items WHERE region = 'West' AND STRFTIME('%Y', order_date) = '2016'",
+      "generation_seconds": 1.6687067000002571,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.008651600001030602,
+      "generated_rows": 1,
+      "generated_preview": [
+        [
+          187480.1765
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E02",
+      "question": "How many distinct orders were placed in the Central region in 2015?",
+      "reference_sql": "SELECT COUNT(DISTINCT order_id) FROM order_items WHERE region = 'Central' AND order_date >= '2015-01-01' AND order_date < '2016-01-01'",
+      "ordered": true,
+      "reference_rows": 1,
+      "reference_preview": [
+        [
+          234
+        ]
+      ],
+      "generated_sql": "SELECT COUNT(DISTINCT order_id) AS total_orders FROM order_items WHERE region = 'Central' AND strftime('%Y', order_date) = '2015'",
+      "generation_seconds": 1.0651474999995116,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.010044300001027295,
+      "generated_rows": 1,
+      "generated_preview": [
+        [
+          234
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E03",
+      "question": "How many units of Office Supplies were sold in the South region during 2017?",
+      "reference_sql": "SELECT SUM(quantity) FROM order_items WHERE category = 'Office Supplies' AND region = 'South' AND order_date >= '2017-01-01' AND order_date < '2018-01-01'",
+      "ordered": true,
+      "reference_rows": 1,
+      "reference_preview": [
+        [
+          1195
+        ]
+      ],
+      "generated_sql": "SELECT SUM(quantity) AS total_units FROM order_items WHERE category = 'Office Supplies' AND region = 'South' AND strftime('%Y', order_date) = '2017'",
+      "generation_seconds": 1.1440003000006982,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.006989000001340173,
+      "generated_rows": 1,
+      "generated_preview": [
+        [
+          1195
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E04",
+      "question": "For the Consumer segment, show each product category and its total profit. Return only those two columns.",
+      "reference_sql": "SELECT category, SUM(profit) FROM order_items WHERE segment = 'Consumer' GROUP BY category",
+      "ordered": false,
+      "reference_rows": 3,
+      "reference_preview": [
+        [
+          "Furniture",
+          6991.0786
+        ],
+        [
+          "Office Supplies",
+          56330.320999999996
+        ],
+        [
+          "Technology",
+          70797.8096
+        ]
+      ],
+      "generated_sql": "SELECT category, SUM(profit) AS total_profit FROM order_items WHERE segment = 'Consumer' GROUP BY category ORDER BY total_profit DESC, category",
+      "generation_seconds": 0.9735996999988856,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.026749200000267592,
+      "generated_rows": 3,
+      "generated_preview": [
+        [
+          "Technology",
+          70797.8096
+        ],
+        [
+          "Office Supplies",
+          56330.320999999996
+        ],
+        [
+          "Furniture",
+          6991.0786
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E05",
+      "question": "Which three states in the West region generated the highest total revenue? Return state and total revenue, in descending revenue order, with alphabetical state order for ties.",
+      "reference_sql": "SELECT state, SUM(sales) AS revenue FROM order_items WHERE region = 'West' GROUP BY state ORDER BY revenue DESC, state ASC LIMIT 3",
+      "ordered": true,
+      "reference_rows": 3,
+      "reference_preview": [
+        [
+          "California",
+          457687.6315
+        ],
+        [
+          "Washington",
+          138641.27
+        ],
+        [
+          "Arizona",
+          35282.001000000004
+        ]
+      ],
+      "generated_sql": "SELECT state, SUM(sales) AS total_revenue FROM order_items WHERE region = 'West' GROUP BY state ORDER BY total_revenue DESC, state ASC LIMIT 3",
+      "generation_seconds": 1.1022351999999955,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.0076657000008708565,
+      "generated_rows": 3,
+      "generated_preview": [
+        [
+          "California",
+          457687.6315
+        ],
+        [
+          "Washington",
+          138641.27
+        ],
+        [
+          "Arizona",
+          35282.001000000004
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E06",
+      "question": "What is the average order value for the Corporate customer segment? Use total revenue divided by distinct orders.",
+      "reference_sql": "SELECT SUM(sales) / NULLIF(COUNT(DISTINCT order_id), 0) FROM order_items WHERE segment = 'Corporate'",
+      "ordered": true,
+      "reference_rows": 1,
+      "reference_preview": [
+        [
+          466.4110745046235
+        ]
+      ],
+      "generated_sql": "SELECT SUM(sales) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value FROM order_items WHERE segment = 'Corporate'",
+      "generation_seconds": 1.0321221000012883,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.01195709999956307,
+      "generated_rows": 1,
+      "generated_preview": [
+        [
+          466.4110745046235
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E07",
+      "question": "How many order line items in the Furniture category had a negative profit?",
+      "reference_sql": "SELECT COUNT(*) FROM order_items WHERE category = 'Furniture' AND profit < 0",
+      "ordered": true,
+      "reference_rows": 1,
+      "reference_preview": [
+        [
+          714
+        ]
+      ],
+      "generated_sql": "SELECT COUNT(*) AS loss_making_furniture_lines FROM order_items WHERE category = 'Furniture' AND profit < 0",
+      "generation_seconds": 0.8968844999999419,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.009545300001263968,
+      "generated_rows": 1,
+      "generated_preview": [
+        [
+          714
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E08",
+      "question": "For the East region in 2017, show monthly total revenue. Return month in YYYY-MM format followed by revenue, ordered chronologically.",
+      "reference_sql": "SELECT substr(order_date, 1, 7) AS month, SUM(sales) FROM order_items WHERE region = 'East' AND order_date >= '2017-01-01' AND order_date < '2018-01-01' GROUP BY month ORDER BY month",
+      "ordered": true,
+      "reference_rows": 12,
+      "reference_preview": [
+        [
+          "2017-01",
+          5383.284000000001
+        ],
+        [
+          "2017-02",
+          4968.522
+        ],
+        [
+          "2017-03",
+          7699.956
+        ],
+        [
+          "2017-04",
+          10230.905999999999
+        ],
+        [
+          "2017-05",
+          6119.369
+        ],
+        [
+          "2017-06",
+          15161.225
+        ],
+        [
+          "2017-07",
+          12321.823
+        ],
+        [
+          "2017-08",
+          20758.466
+        ],
+        [
+          "2017-09",
+          32416.097999999998
+        ],
+        [
+          "2017-10",
+          32305.2
+        ],
+        [
+          "2017-11",
+          45633.639
+        ],
+        [
+          "2017-12",
+          20084.416
+        ]
+      ],
+      "generated_sql": "SELECT STRFTIME('%Y-%m', order_date) AS order_month, SUM(sales) AS total_revenue FROM order_items WHERE region = 'East' AND STRFTIME('%Y', order_date) = '2017' GROUP BY order_month ORDER BY order_month",
+      "generation_seconds": 1.5380639000013616,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.009001299998999457,
+      "generated_rows": 12,
+      "generated_preview": [
+        [
+          "2017-01",
+          5383.284000000001
+        ],
+        [
+          "2017-02",
+          4968.522
+        ],
+        [
+          "2017-03",
+          7699.956
+        ],
+        [
+          "2017-04",
+          10230.905999999999
+        ],
+        [
+          "2017-05",
+          6119.369
+        ],
+        [
+          "2017-06",
+          15161.225
+        ],
+        [
+          "2017-07",
+          12321.823
+        ],
+        [
+          "2017-08",
+          20758.466
+        ],
+        [
+          "2017-09",
+          32416.097999999998
+        ],
+        [
+          "2017-10",
+          32305.2
+        ],
+        [
+          "2017-11",
+          45633.639
+        ],
+        [
+          "2017-12",
+          20084.416
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E09",
+      "question": "For orders placed in 2016, show shipping mode, total revenue, and total profit for each shipping mode, in that column order.",
+      "reference_sql": "SELECT ship_mode, SUM(sales), SUM(profit) FROM order_items WHERE order_date >= '2016-01-01' AND order_date < '2017-01-01' GROUP BY ship_mode",
+      "ordered": false,
+      "reference_rows": 4,
+      "reference_preview": [
+        [
+          "First Class",
+          82265.3428,
+          9355.8487
+        ],
+        [
+          "Same Day",
+          34505.761,
+          5440.4492
+        ],
+        [
+          "Second Class",
+          120002.4406,
+          16346.757
+        ],
+        [
+          "Standard Class",
+          372432.0536,
+          50652.1194
+        ]
+      ],
+      "generated_sql": "SELECT ship_mode, SUM(sales) AS total_revenue, SUM(profit) AS total_profit FROM order_items WHERE STRFTIME('%Y', order_date) = '2016' GROUP BY ship_mode ORDER BY total_revenue DESC, ship_mode",
+      "generation_seconds": 1.4733018000006268,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.01611090000005788,
+      "generated_rows": 4,
+      "generated_preview": [
+        [
+          "Standard Class",
+          372432.0536,
+          50652.1194
+        ],
+        [
+          "Second Class",
+          120002.4406,
+          16346.757
+        ],
+        [
+          "First Class",
+          82265.3428,
+          9355.8487
+        ],
+        [
+          "Same Day",
+          34505.761,
+          5440.4492
+        ]
+      ],
+      "truncated": false
+    },
+    {
+      "id": "E10",
+      "question": "For the Technology category, show each region and its profit margin percentage calculated from total profit and total revenue. Return region and percentage only.",
+      "reference_sql": "SELECT region, 100.0 * SUM(profit) / NULLIF(SUM(sales), 0) FROM order_items WHERE category = 'Technology' GROUP BY region",
+      "ordered": false,
+      "reference_rows": 4,
+      "reference_preview": [
+        [
+          "Central",
+          19.77359538211342
+        ],
+        [
+          "East",
+          17.911960608690855
+        ],
+        [
+          "South",
+          13.437907511410017
+        ],
+        [
+          "West",
+          17.58138319340446
+        ]
+      ],
+      "generated_sql": "SELECT region, 100.0 * SUM(profit) / SUM(sales) AS profit_margin_percentage FROM order_items WHERE category = 'Technology' GROUP BY region ORDER BY profit_margin_percentage DESC, region",
+      "generation_seconds": 1.250979800001005,
+      "validation_passed": true,
+      "execution_passed": true,
+      "result_match": true,
+      "failure_stage": null,
+      "error": null,
+      "sql_execution_seconds": 0.014327500000945292,
+      "generated_rows": 4,
+      "generated_preview": [
+        [
+          "Central",
+          19.77359538211342
+        ],
+        [
+          "East",
+          17.911960608690855
+        ],
+        [
+          "West",
+          17.58138319340446
+        ],
+        [
+          "South",
+          13.437907511410017
+        ]
+      ],
+      "truncated": false
+    }
+  ]
+}

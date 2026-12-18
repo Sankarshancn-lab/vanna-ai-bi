@@ -1,0 +1,62 @@
+[
+  {
+    "id": "E01",
+    "question": "What was the total revenue in the West region during 2016?",
+    "reference_sql": "SELECT SUM(sales) FROM order_items WHERE region = 'West' AND order_date >= '2016-01-01' AND order_date < '2017-01-01'",
+    "ordered": true
+  },
+  {
+    "id": "E02",
+    "question": "How many distinct orders were placed in the Central region in 2015?",
+    "reference_sql": "SELECT COUNT(DISTINCT order_id) FROM order_items WHERE region = 'Central' AND order_date >= '2015-01-01' AND order_date < '2016-01-01'",
+    "ordered": true
+  },
+  {
+    "id": "E03",
+    "question": "How many units of Office Supplies were sold in the South region during 2017?",
+    "reference_sql": "SELECT SUM(quantity) FROM order_items WHERE category = 'Office Supplies' AND region = 'South' AND order_date >= '2017-01-01' AND order_date < '2018-01-01'",
+    "ordered": true
+  },
+  {
+    "id": "E04",
+    "question": "For the Consumer segment, show each product category and its total profit. Return only those two columns.",
+    "reference_sql": "SELECT category, SUM(profit) FROM order_items WHERE segment = 'Consumer' GROUP BY category",
+    "ordered": false
+  },
+  {
+    "id": "E05",
+    "question": "Which three states in the West region generated the highest total revenue? Return state and total revenue, in descending revenue order, with alphabetical state order for ties.",
+    "reference_sql": "SELECT state, SUM(sales) AS revenue FROM order_items WHERE region = 'West' GROUP BY state ORDER BY revenue DESC, state ASC LIMIT 3",
+    "ordered": true
+  },
+  {
+    "id": "E06",
+    "question": "What is the average order value for the Corporate customer segment? Use total revenue divided by distinct orders.",
+    "reference_sql": "SELECT SUM(sales) / NULLIF(COUNT(DISTINCT order_id), 0) FROM order_items WHERE segment = 'Corporate'",
+    "ordered": true
+  },
+  {
+    "id": "E07",
+    "question": "How many order line items in the Furniture category had a negative profit?",
+    "reference_sql": "SELECT COUNT(*) FROM order_items WHERE category = 'Furniture' AND profit < 0",
+    "ordered": true
+  },
+  {
+    "id": "E08",
+    "question": "For the East region in 2017, show monthly total revenue. Return month in YYYY-MM format followed by revenue, ordered chronologically.",
+    "reference_sql": "SELECT substr(order_date, 1, 7) AS month, SUM(sales) FROM order_items WHERE region = 'East' AND order_date >= '2017-01-01' AND order_date < '2018-01-01' GROUP BY month ORDER BY month",
+    "ordered": true
+  },
+  {
+    "id": "E09",
+    "question": "For orders placed in 2016, show shipping mode, total revenue, and total profit for each shipping mode, in that column order.",
+    "reference_sql": "SELECT ship_mode, SUM(sales), SUM(profit) FROM order_items WHERE order_date >= '2016-01-01' AND order_date < '2017-01-01' GROUP BY ship_mode",
+    "ordered": false
+  },
+  {
+    "id": "E10",
+    "question": "For the Technology category, show each region and its profit margin percentage calculated from total profit and total revenue. Return region and percentage only.",
+    "reference_sql": "SELECT region, 100.0 * SUM(profit) / NULLIF(SUM(sales), 0) FROM order_items WHERE category = 'Technology' GROUP BY region",
+    "ordered": false
+  }
+]
