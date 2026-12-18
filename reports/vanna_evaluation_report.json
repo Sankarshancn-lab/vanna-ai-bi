@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-18T12:40:35.815739+00:00",
+  "created_utc": "2026-12-18T13:05:41.736575+00:00",
   "model": "qwen2.5-coder:3b",
   "training_fingerprint": "cfd06a11203fed729621cf59e0fd7185691a44abb95357dbccbdf97481ed0e26",
   "versions": {
@@ -14,7 +14,7 @@
     "execution_passed": 10,
     "result_matches": 10,
     "execution_accuracy_percent": 100.0,
-    "mean_generation_attempt_seconds": 1.2145041500003573
+    "mean_generation_attempt_seconds": 1.1936351500000455
   },
   "cases": [
     {
@@ -29,13 +29,13 @@
         ]
       ],
       "generated_sql": "SELECT SUM(sales) AS total_revenue FROM order_items WHERE region = 'West' AND STRFTIME('%Y', order_date) = '2016'",
-      "generation_seconds": 1.6687067000002571,
+      "generation_seconds": 1.7749469999998837,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.008651600001030602,
+      "sql_execution_seconds": 0.00814159999936237,
       "generated_rows": 1,
       "generated_preview": [
         [
@@ -56,13 +56,13 @@
         ]
       ],
       "generated_sql": "SELECT COUNT(DISTINCT order_id) AS total_orders FROM order_items WHERE region = 'Central' AND strftime('%Y', order_date) = '2015'",
-      "generation_seconds": 1.0651474999995116,
+      "generation_seconds": 1.022615699999733,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.010044300001027295,
+      "sql_execution_seconds": 0.006656900000962196,
       "generated_rows": 1,
       "generated_preview": [
         [
@@ -83,13 +83,13 @@
         ]
       ],
       "generated_sql": "SELECT SUM(quantity) AS total_units FROM order_items WHERE category = 'Office Supplies' AND region = 'South' AND strftime('%Y', order_date) = '2017'",
-      "generation_seconds": 1.1440003000006982,
+      "generation_seconds": 1.1037763000003906,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.006989000001340173,
+      "sql_execution_seconds": 0.0054763999996794155,
       "generated_rows": 1,
       "generated_preview": [
         [
@@ -119,13 +119,13 @@
         ]
       ],
       "generated_sql": "SELECT category, SUM(profit) AS total_profit FROM order_items WHERE segment = 'Consumer' GROUP BY category ORDER BY total_profit DESC, category",
-      "generation_seconds": 0.9735996999988856,
+      "generation_seconds": 0.9412804000003234,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.026749200000267592,
+      "sql_execution_seconds": 0.022361799999998766,
       "generated_rows": 3,
       "generated_preview": [
         [
@@ -164,13 +164,13 @@
         ]
       ],
       "generated_sql": "SELECT state, SUM(sales) AS total_revenue FROM order_items WHERE region = 'West' GROUP BY state ORDER BY total_revenue DESC, state ASC LIMIT 3",
-      "generation_seconds": 1.1022351999999955,
+      "generation_seconds": 1.0735873000012361,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.0076657000008708565,
+      "sql_execution_seconds": 0.007894700000179,
       "generated_rows": 3,
       "generated_preview": [
         [
@@ -200,13 +200,13 @@
         ]
       ],
       "generated_sql": "SELECT SUM(sales) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value FROM order_items WHERE segment = 'Corporate'",
-      "generation_seconds": 1.0321221000012883,
+      "generation_seconds": 1.0049156000004587,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.01195709999956307,
+      "sql_execution_seconds": 0.008884000000762171,
       "generated_rows": 1,
       "generated_preview": [
         [
@@ -227,13 +227,13 @@
         ]
       ],
       "generated_sql": "SELECT COUNT(*) AS loss_making_furniture_lines FROM order_items WHERE category = 'Furniture' AND profit < 0",
-      "generation_seconds": 0.8968844999999419,
+      "generation_seconds": 0.872662699999637,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.009545300001263968,
+      "sql_execution_seconds": 0.007219099999929313,
       "generated_rows": 1,
       "generated_preview": [
         [
@@ -299,13 +299,13 @@
         ]
       ],
       "generated_sql": "SELECT STRFTIME('%Y-%m', order_date) AS order_month, SUM(sales) AS total_revenue FROM order_items WHERE region = 'East' AND STRFTIME('%Y', order_date) = '2017' GROUP BY order_month ORDER BY order_month",
-      "generation_seconds": 1.5380639000013616,
+      "generation_seconds": 1.501819199998863,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.009001299998999457,
+      "sql_execution_seconds": 0.008220300000175484,
       "generated_rows": 12,
       "generated_preview": [
         [
@@ -388,13 +388,13 @@
         ]
       ],
       "generated_sql": "SELECT ship_mode, SUM(sales) AS total_revenue, SUM(profit) AS total_profit FROM order_items WHERE STRFTIME('%Y', order_date) = '2016' GROUP BY ship_mode ORDER BY total_revenue DESC, ship_mode",
-      "generation_seconds": 1.4733018000006268,
+      "generation_seconds": 1.438562200000888,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.01611090000005788,
+      "sql_execution_seconds": 0.010810800000399468,
       "generated_rows": 4,
       "generated_preview": [
         [
@@ -445,13 +445,13 @@
         ]
       ],
       "generated_sql": "SELECT region, 100.0 * SUM(profit) / SUM(sales) AS profit_margin_percentage FROM order_items WHERE category = 'Technology' GROUP BY region ORDER BY profit_margin_percentage DESC, region",
-      "generation_seconds": 1.250979800001005,
+      "generation_seconds": 1.202185099999042,
       "validation_passed": true,
       "execution_passed": true,
       "result_match": true,
       "failure_stage": null,
       "error": null,
-      "sql_execution_seconds": 0.014327500000945292,
+      "sql_execution_seconds": 0.013334000001123059,
       "generated_rows": 4,
       "generated_preview": [
         [
