@@ -26,3 +26,5 @@ pytest-cov==7.1.0
 
 # Code quality and formatting
 ruff==0.17.6
+# ChromaDB telemetry compatibility
+posthog==5.4.0
