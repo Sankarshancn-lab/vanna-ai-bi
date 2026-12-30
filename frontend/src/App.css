@@ -1,0 +1,258 @@
+.workspace {
+  --background: #0b1120;
+  --sidebar: #0f172a;
+  --surface: #111c2e;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --border: #243247;
+  --accent: #6366f1;
+  --success: #34d399;
+
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+}
+
+.workspace[data-theme="light"] {
+  --background: #f8fafc;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #4f46e5;
+  --success: #047857;
+}
+
+.workspace.collapsed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 40px;
+  color: var(--text);
+}
+
+.brand svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+nav {
+  display: grid;
+  gap: 8px;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav a.active {
+  color: var(--text);
+  background: var(--surface);
+  outline: 1px solid var(--border);
+}
+
+.collapse-button {
+  margin-top: auto;
+}
+
+header {
+  min-height: 64px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.content {
+  padding: 32px;
+  max-width: 1500px;
+  margin: auto;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px 0;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+.status-grid h3 {
+  text-transform: capitalize;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.success {
+  color: var(--success);
+}
+
+.error {
+  color: #f43f5e;
+}
+
+button,
+textarea {
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  margin: 12px 0;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+details {
+  margin-top: 24px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--background);
+  padding: 16px;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .workspace {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding: 12px 8px;
+  }
+
+  .brand strong {
+    display: none;
+  }
+
+  .sidebar a {
+    font-size: 0;
+  }
+
+  .content {
+    padding: 16px;
+  }
+
+  header {
+    padding: 12px;
+  }
+}
+/* Keep the existing routes and theme controls usable on small screens. */
+.workspace > main { min-width: 0; }
+@media (max-width: 600px) {
+  .workspace, .workspace.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .workspace .sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .workspace .brand { margin: 0 auto 0 0; padding: 4px; }
+  .workspace .sidebar nav { display: flex; align-items: center; gap: 6px; }
+  .workspace .sidebar nav a { padding: 10px; }
+  .workspace .collapse-button { display: none; }
+  .workspace > main > header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+  .workspace .header-actions { margin-left: auto; gap: 8px; font-size: 12px; }
+  .workspace .header-actions button { padding: 8px; }
+  .workspace .content { padding: 12px; }
+}

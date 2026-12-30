@@ -68,7 +68,7 @@ PREPROCESSING_REPORT_FILE: Final[Path] = REPORTS_DIR / "preprocessing_report.jso
 # APPLICATION METADATA
 # ============================================================
 
-APP_NAME: Final[str] = "Superstore Intelligence"
+APP_NAME: Final[str] = "MetricLoom BI"
 APP_VERSION: Final[str] = "0.1.0"
 
 

@@ -64,3 +64,11 @@ logs/
 # Generated reports
 reports/coverage/
 reports/figures/*.html
+
+# Frontend development artifacts
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
