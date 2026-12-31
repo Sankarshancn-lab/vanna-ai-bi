@@ -167,6 +167,12 @@ export async function loadDashboard(
   const firstData = await request(rawEffective)
   const { first_date: first, last_date: last } = firstData.options
   const effective = { ...rawEffective }
+  if (selection.yearCompare) {
+    const pair = yearPair(firstData.options)
+    if (!pair || selection.filters.start_date !== pair.current.start_date || selection.filters.end_date !== pair.current.end_date) {
+      throw new Error('The calendar comparison does not match the recorded year range. Reset the filters and choose 2017 vs 2016.')
+    }
+  }
   if (selection.month) {
     if (first && effective.start_date < first) effective.start_date = first
     if (last && effective.end_date > last) effective.end_date = last

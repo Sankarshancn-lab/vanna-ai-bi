@@ -161,3 +161,32 @@
   .metric-switch { max-width:100%; }
   .metric-switch button { padding:5px 7px; }
 }
+
+/* Stage 3: applied-link controls, sortable data views and responsive export actions. */
+.overview-actions, .chart-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.overview-actions { justify-content:flex-end; }
+.chart-toolbar { justify-content:space-between; margin-top:12px; }
+.view-switch { display:inline-flex; gap:3px; padding:3px; background:var(--background); border:1px solid var(--border); border-radius:8px; }
+.view-switch button, .chart-export { display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:5px 9px; font-size:12px; }
+.view-switch button { border:1px solid transparent; border-radius:6px; }
+.view-switch button[aria-pressed="true"] { border-color:var(--ml-blue); background:var(--ml-soft); color:var(--text); font-weight:650; }
+.chart-export { border-color:var(--border); }
+.analytics-table { max-height:350px; min-width:0; overflow:auto; border:1px solid var(--border); border-radius:8px; }
+.analytics-table table { min-width:430px; }
+.analytics-table thead th { position:sticky; top:0; z-index:1; background:var(--surface); white-space:nowrap; }
+.analytics-table :is(th,td) { padding:8px; }
+.analytics-table :is(th,td):not(:first-child) { text-align:right; }
+.analytics-table tbody th { font-weight:400; }
+.analytics-table tbody tr:last-child :is(th,td) { border-bottom:0; }
+.analytics-table:focus-visible { outline:2px solid var(--ml-blue); outline-offset:2px; }
+.sort-button { display:inline-flex; align-items:center; gap:5px; font:inherit; padding:5px 3px; border:0; background:transparent; }
+.sort-button svg { flex-shrink:0; color:var(--muted); }
+.analytics-table th[aria-sort] .sort-button svg { color:var(--ml-blue); }
+.share-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px 12px; color:var(--muted); font-size:12px; }
+.share-feedback span { flex:1; }
+.share-feedback input { flex:1 1 100%; min-width:0; font:inherit; padding:8px; border-radius:6px; border:1px solid var(--border); color:var(--text); background:var(--background); }
+.share-feedback button { display:grid; place-items:center; padding:5px; }
+@media (max-width:700px) {
+  .executive-heading { flex-wrap:wrap; }
+  .overview-actions { justify-content:flex-start; width:100%; }
+}

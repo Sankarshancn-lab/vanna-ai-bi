@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { Check, TrendingDown } from 'lucide-react'
+import { ChartControls, ChartTable } from './ChartTable'
+import type { ViewMode } from './ChartTable'
+import { downloadCsv, seriesCsv, sortPoints } from './tableExport'
+import type { Sort } from './tableExport'
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart,
   ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -58,37 +62,17 @@ function ChartTooltip({ event, points, metric, period, monthly }: {
   )
 }
 
-function DetailRows({ points, metric, selected, disabled, onSelect, monthly }: {
-  points: Point[]; metric: Metric; selected: string; disabled: boolean
-  onSelect: (label: string) => void; monthly?: boolean
-}) {
-  return (
-    <details className="chart-values">
-      <summary>View values and filter by {monthly ? 'month' : 'group'}</summary>
-      <div className="table-wrapper">
-        <table>
-          <thead><tr><th>{monthly ? 'Month' : 'Group'}</th><th>Revenue</th><th>Profit</th><th>Orders</th></tr></thead>
-          <tbody>{points.map(point => (
-            <tr key={point.label} className={selected === point.label ? 'selected-row' : undefined}>
-              <td><button type="button" className="row-filter" disabled={disabled}
-                aria-pressed={selected === point.label} onClick={() => onSelect(point.label)}>
-                {selected === point.label && <Check size={14} aria-hidden="true" />}
-                {monthly ? monthLabel(point.label) : point.label}
-              </button></td>
-              {(['revenue', 'profit', 'orders'] as const).map(key => (
-                <td key={key} className={key === metric ? 'active-metric' : undefined}>{format(key, point[key])}</td>
-              ))}
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </details>
-  )
-}
-
 function TrendChart({ snapshot, disabled, onMonth }: Props) {
   const [metric, setMetric] = useState<Metric>('revenue')
+  const [view, setView] = useState<ViewMode>('chart')
+  const [sort, setSort] = useState<Sort>({ key: 'label', direction: 'asc' })
   const points = snapshot.monthlyContext
+  const sorted = sortPoints(points, sort)
+  const { first_date: first, last_date: last } = snapshot.data.options
+  function exportContext() {
+    if (disabled || !points.length) return
+    downloadCsv('metricloom-month-context.csv', seriesCsv(view === 'table' ? sorted : points, 'month', snapshot.trendRange, first, last))
+  }
   const selected = snapshot.selection.month
   const period = rangeText(snapshot.trendRange, snapshot)
   function choose(event: unknown) {
@@ -101,8 +85,12 @@ function TrendChart({ snapshot, disabled, onMonth }: Props) {
         <div><h2>Monthly performance</h2><p>{period} · {metric === 'orders' ? 'Distinct orders' : 'USD'}</p></div>
         <MetricButtons metric={metric} onChange={setMetric} />
       </div>
+      <ChartControls title="Monthly performance" view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} />
       <p className="chart-instruction">{selected ? `${monthLabel(selected)} selected · click again to clear` : 'Select a month to drill into its performance.'}</p>
-      {points.length ? (
+      {view === 'table' ? (
+        <ChartTable title="Monthly performance" points={sorted} metric={metric} selected={selected} disabled={disabled}
+          onSelect={onMonth} monthly sort={sort} onSort={setSort} />
+      ) : points.length ? (
         <ResponsiveContainer width="100%" height={310}>
           <LineChart data={points} onClick={choose} margin={{ left: 4, right: 12, top: 12 }}>
             <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="4 4" />
@@ -115,15 +103,23 @@ function TrendChart({ snapshot, disabled, onMonth }: Props) {
           </LineChart>
         </ResponsiveContainer>
       ) : <p className="chart-empty">No months match the current context.</p>}
-      {points.length > 0 && <DetailRows points={points} metric={metric} selected={selected} disabled={disabled}
-        onSelect={onMonth} monthly />}
+
     </article>
   )
 }
 
 function DimensionChart({ snapshot, disabled, onDimension, dimension }: Props & { dimension: Dimension }) {
   const [metric, setMetric] = useState<Metric>('revenue')
+  const [view, setView] = useState<ViewMode>('chart')
+  const [sort, setSort] = useState<Sort>({ key: 'revenue', direction: 'desc' })
   const points = dimension === 'region' ? snapshot.regionContext : snapshot.categoryContext
+  const sorted = sortPoints(points, sort)
+  const { first_date: first, last_date: last } = snapshot.data.options
+  const context = { ...snapshot.effective, [dimension]: '' }
+  function exportContext() {
+    if (disabled || !points.length) return
+    downloadCsv(`metricloom-${dimension}-context.csv`, seriesCsv(view === 'table' ? sorted : points, dimension, context, first, last))
+  }
   const selected = snapshot.selection.filters[dimension]
   const period = rangeText(snapshot.effective, snapshot)
   const heading = dimension === 'region' ? 'Regional performance' : 'Category performance'
@@ -137,8 +133,12 @@ function DimensionChart({ snapshot, disabled, onDimension, dimension }: Props & 
         <div><h2>{heading}</h2><p>{metric === 'orders' ? 'Distinct orders' : 'USD'} · other filters retained</p></div>
         <MetricButtons metric={metric} onChange={setMetric} />
       </div>
+      <ChartControls title={heading} view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} />
       <p className="chart-instruction">{selected ? `${selected} selected · click again to clear` : `Select a ${dimension} to filter the dashboard.`}</p>
-      {points.length ? (
+      {view === 'table' ? (
+        <ChartTable title={heading} points={sorted} metric={metric} selected={selected} disabled={disabled}
+          sort={sort} onSort={setSort} onSelect={label => onDimension(dimension, label)} />
+      ) : points.length ? (
         <ResponsiveContainer width="100%" height={264}>
           <BarChart data={points} margin={{ left: 0, right: 10, top: 12 }}>
             <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="4 4" />
@@ -166,8 +166,7 @@ function DimensionChart({ snapshot, disabled, onDimension, dimension }: Props & 
         {selected && !points.some(point => point.label === selected) &&
           <button type="button" disabled={disabled} onClick={() => onDimension(dimension, selected)}>Clear {selected}</button>}
       </div>
-      {points.length > 0 && <DetailRows points={points} metric={metric} selected={selected}
-        disabled={disabled} onSelect={label => onDimension(dimension, label)} />}
+
     </article>
   )
 }
