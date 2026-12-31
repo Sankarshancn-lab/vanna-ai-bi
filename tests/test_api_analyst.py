@@ -2,17 +2,12 @@
 
 from unittest.mock import Mock
 
-from fastapi.testclient import TestClient
-
 from api.analyst import QUERY_LOCK
-from api.main import app
 from src.query_service import BusinessQueryResult, QueryServiceError
 from src.sql_security import QueryResult
 
-client = TestClient(app)
 
-
-def test_successful_query(monkeypatch):
+def test_successful_query(authenticated_client, monkeypatch):
     service = Mock()
 
     service.ask.return_value = BusinessQueryResult(
@@ -33,7 +28,7 @@ def test_successful_query(monkeypatch):
         lambda: service,
     )
 
-    response = client.post(
+    response = authenticated_client.post(
         "/api/v1/analyst/query",
         json={"question": "What is the total revenue?"},
     )
@@ -43,8 +38,8 @@ def test_successful_query(monkeypatch):
     assert response.json()["result"]["rows"] == [[1234.56]]
 
 
-def test_empty_question():
-    response = client.post(
+def test_empty_question(authenticated_client):
+    response = authenticated_client.post(
         "/api/v1/analyst/query",
         json={"question": ""},
     )
@@ -52,8 +47,8 @@ def test_empty_question():
     assert response.status_code == 422
 
 
-def test_invalid_row_limit():
-    response = client.post(
+def test_invalid_row_limit(authenticated_client):
+    response = authenticated_client.post(
         "/api/v1/analyst/query",
         json={
             "question": "Show revenue",
@@ -64,7 +59,7 @@ def test_invalid_row_limit():
     assert response.status_code == 422
 
 
-def test_rejected_sql(monkeypatch):
+def test_rejected_sql(authenticated_client, monkeypatch):
     service = Mock()
 
     service.ask.side_effect = QueryServiceError(
@@ -77,7 +72,7 @@ def test_rejected_sql(monkeypatch):
         lambda: service,
     )
 
-    response = client.post(
+    response = authenticated_client.post(
         "/api/v1/analyst/query",
         json={"question": "Test rejected SQL"},
     )
@@ -86,7 +81,7 @@ def test_rejected_sql(monkeypatch):
     assert response.json()["detail"]["code"] == "validation"
 
 
-def test_model_unavailable(monkeypatch):
+def test_model_unavailable(authenticated_client, monkeypatch):
     service = Mock()
 
     service.ask.side_effect = QueryServiceError(
@@ -99,7 +94,7 @@ def test_model_unavailable(monkeypatch):
         lambda: service,
     )
 
-    response = client.post(
+    response = authenticated_client.post(
         "/api/v1/analyst/query",
         json={"question": "Show revenue"},
     )
@@ -107,11 +102,11 @@ def test_model_unavailable(monkeypatch):
     assert response.status_code == 503
 
 
-def test_analyst_busy():
+def test_analyst_busy(authenticated_client):
     QUERY_LOCK.acquire()
 
     try:
-        response = client.post(
+        response = authenticated_client.post(
             "/api/v1/analyst/query",
             json={"question": "Show revenue"},
         )

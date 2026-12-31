@@ -1,3 +1,6 @@
+import { authorizedFetch } from './features/auth/client.ts'
+import { AnalystError, parseQueryResponse, responseError, validateQuestion } from './features/analyst/response.ts'
+
 export type QueryValue = string | number | null
 
 export interface QueryResponse {
@@ -35,24 +38,19 @@ export async function getReadiness(
 }
 
 export async function askBusiness(
-  question: string,
+  question: string, maxRows = 1000,
 ): Promise<QueryResponse> {
-  const response = await fetch('/api/v1/analyst/query', {
+  const failure = validateQuestion(question, maxRows)
+  if (failure) throw new AnalystError(failure.code, failure.message)
+  const response = await authorizedFetch('/api/v1/analyst/query', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      question,
-      max_rows: 1000,
+      question: question.trim(),
+      max_rows: maxRows,
     }),
   })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(
-      data.detail?.message ?? 'Unable to complete the request.',
-    )
-  }
-
-  return data
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw responseError(response.status, data)
+  return parseQueryResponse(data, question, maxRows)
 }

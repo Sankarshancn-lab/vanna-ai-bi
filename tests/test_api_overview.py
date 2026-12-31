@@ -4,9 +4,7 @@ import sqlite3
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
 
-from api.main import app
 from api.overview import calculate_overview
 
 
@@ -58,8 +56,8 @@ def test_empty_and_literal_filters(database):
     assert result.monthly == []
 
 
-def test_invalid_date_range():
-    response = TestClient(app).get(
+def test_invalid_date_range(authenticated_client):
+    response = authenticated_client.get(
         "/api/v1/analytics/overview?start_date=2017-02-01&end_date=2017-01-01"
     )
     assert response.status_code == 422
@@ -127,13 +125,16 @@ def test_monthly_distinct_customers(database):
     result = calculate_overview(database)
     assert [point.customers for point in result.monthly] == [1, 1]
 
+
 def test_monthly_series_fills_calendar_gaps(database):
     database.execute(
         "UPDATE order_items SET order_date = '2017-03-01' WHERE order_id = 'B'"
     )
     result = calculate_overview(database)
     assert [point.label for point in result.monthly] == [
-        "2017-01", "2017-02", "2017-03"
+        "2017-01",
+        "2017-02",
+        "2017-03",
     ]
     assert result.monthly[1].revenue == 0
     assert result.monthly[1].orders == 0

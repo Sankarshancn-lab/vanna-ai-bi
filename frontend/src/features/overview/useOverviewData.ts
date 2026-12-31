@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadDashboard } from './analytics'
+import { authorizedFetch } from '../auth/client'
 import type { Selection, Snapshot } from './types'
 
 type Result = { key: string; snapshot: Snapshot | null; error: string }
@@ -10,7 +11,7 @@ export function useOverviewData(selection: Selection, revision: number) {
 
   useEffect(() => {
     const controller = new AbortController()
-    loadDashboard(selection, controller.signal)
+    loadDashboard(selection, controller.signal, authorizedFetch)
       .then(snapshot => {
         if (!controller.signal.aborted) setResult({ key, snapshot, error: '' })
       })

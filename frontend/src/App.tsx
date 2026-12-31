@@ -1,262 +1,113 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import {
-  Activity,
-  BarChart3,
-  Bot,
-  ChevronLeft,
-  ChevronRight,
-  Moon,
-  Send,
-  Sun,
-} from 'lucide-react'
-import {
-  BrowserRouter,
-  NavLink,
-  Navigate,
-  Route,
-  Routes,
-} from 'react-router-dom'
-import { askBusiness, getReadiness } from './api'
-import type { QueryResponse, ReadinessResponse } from './api'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Activity, BarChart3, Bot, ChevronLeft, ChevronRight, LogOut, Moon, Sun, UserRound, Users } from 'lucide-react'
+import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { getReadiness } from './api'
+import type { ReadinessResponse } from './api'
+import { useAnalystSession } from './features/analyst/useAnalystSession'
+import { canAnalyze, canManageUsers, errorMessage } from './features/auth/client'
+import type { AuthSession } from './features/auth/client'
+import { useAuth } from './features/auth/useAuth'
+import Login from './pages/Login'
+import Profile from './pages/Profile'
 import Overview from './pages/LazyOverview'
 import './App.css'
+import './pages/Auth.css'
 
-const suggestions = [
-  'What is the total revenue?',
-  'Which region generated the highest revenue?',
-  'Show monthly revenue trends for 2017.',
-  'Which product category generated the highest total profit?',
-]
+const Analyst = lazy(() => import('./pages/Analyst'))
+const AdminUsers = lazy(() => import('./pages/AdminUsers'))
 
-function Analyst() {
-  const [question, setQuestion] = useState('')
-  const [result, setResult] = useState<QueryResponse | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-
-    if (!question.trim() || loading) return
-
-    setLoading(true)
-    setError('')
-    setResult(null)
-
-    try {
-      setResult(await askBusiness(question.trim()))
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Query failed.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <section>
-      <h1>AI Data Analyst</h1>
-      <p className="muted">
-        Explore your business using natural-language questions.
-      </p>
-
-      <div className="panel">
-        <form onSubmit={submit}>
-          <label htmlFor="question">Ask a business question</label>
-
-          <textarea
-            id="question"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="What would you like to discover?"
-            maxLength={500}
-            disabled={loading}
-          />
-
-          <button
-            className="primary-button"
-            disabled={loading || !question.trim()}
-          >
-            <Send size={18} />
-            {loading ? 'Analyzing data...' : 'Analyze'}
-          </button>
-        </form>
-
-        <div className="suggestions">
-          {suggestions.map((item) => (
-            <button
-              key={item}
-              disabled={loading}
-              onClick={() => setQuestion(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {loading && (
-        <div className="panel" role="status">
-          Generating and executing a secure SQL query...
-        </div>
-      )}
-
-      {error && (
-        <div className="panel error" role="alert">{error}</div>
-      )}
-
-      {result && (
-        <div className="panel">
-          <h2>Analysis results</h2>
-          <p>{result.question}</p>
-
-          {result.result.truncated && (
-            <p className="error">
-              Results were truncated by the safety limit.
-            </p>
-          )}
-
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  {result.result.columns.map((column, index) => (
-                    <th key={index}>{column}</th>
-                  ))}
-                </tr>
-              </thead>
-
-              <tbody>
-                {result.result.rows.map((row, index) => (
-                  <tr key={index}>
-                    {row.map((value, cellIndex) => (
-                      <td key={cellIndex}>{value ?? '—'}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {result.result.row_count === 0 && <p>No matching rows.</p>}
-
-          <details>
-            <summary>Generated SQL</summary>
-            <pre>{result.sql}</pre>
-          </details>
-
-          <p className="muted">
-            {result.result.row_count} rows returned
-            {' · '}
-            {result.timings.total_seconds.toFixed(2)} seconds
-          </p>
-        </div>
-      )}
-    </section>
-  )
+function Forbidden() {
+  return <section className="identity-card"><h1>Access denied</h1><p>Your role does not permit this area.</p><NavLink to="/">Back to overview</NavLink></section>
 }
 
-function App() {
+function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordChanged }: {
+  session: AuthSession; theme: string; toggleTheme: () => void
+  signOut: () => Promise<void>; onPasswordChanged: () => void
+}) {
+  const analystSession = useAnalystSession(session.session_id)
   const [collapsed, setCollapsed] = useState(false)
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem('si-theme') === 'light'
-      ? 'light'
-      : 'dark',
-  )
-  const [readiness, setReadiness] =
-    useState<ReadinessResponse | null>(null)
+  const [readiness, setReadiness] = useState<ReadinessResponse | null>(null)
+  const [logoutError, setLogoutError] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const changeRequired = session.user.must_change_password
+  const allowedAnalyst = canAnalyze(session.user)
+  const allowedAdmin = canManageUsers(session.user)
 
   useEffect(() => {
     const controller = new AbortController()
-
-    getReadiness(controller.signal)
-      .then(setReadiness)
-      .catch(() => {
-        if (!controller.signal.aborted) setReadiness(null)
-      })
-
+    getReadiness(controller.signal).then(setReadiness).catch(() => {
+      if (!controller.signal.aborted) setReadiness(null)
+    })
     return () => controller.abort()
   }, [])
 
+  async function exit() {
+    if (loggingOut) return
+    setLoggingOut(true); setLogoutError('')
+    try { await signOut() }
+    catch (error) { setLogoutError(errorMessage(error)) }
+    finally { setLoggingOut(false) }
+  }
+
+  return (
+    <div className={`workspace ${collapsed ? 'collapsed' : ''}`} data-theme={theme}>
+      <aside className="sidebar">
+        <div className="brand"><BarChart3 size={28} />{!collapsed && <strong>MetricLoom BI</strong>}</div>
+        <nav>
+          {!changeRequired && <NavLink to="/" end title="Overview" aria-label="Overview"><Activity size={20} />{!collapsed && 'Overview'}</NavLink>}
+          {allowedAnalyst && <NavLink to="/analyst" title="AI Analyst" aria-label="AI Analyst"><Bot size={20} />{!collapsed && 'AI Analyst'}</NavLink>}
+          {allowedAdmin && <NavLink to="/admin/users" title="Users" aria-label="Users"><Users size={20} />{!collapsed && 'Users'}</NavLink>}
+          <NavLink to="/profile" title="Profile" aria-label="Profile"><UserRound size={20} />{!collapsed && 'Profile'}</NavLink>
+        </nav>
+        <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar" aria-expanded={!collapsed}>{collapsed ? <ChevronRight /> : <ChevronLeft />}</button>
+      </aside>
+      <main>
+        <header>
+          <span className="muted">Business workspace</span>
+          <div className="header-actions">
+            <span className={readiness?.status === 'ready' ? 'success' : 'muted'}>{readiness?.status === 'ready' ? 'System online' : 'Readiness not confirmed'}</span>
+            <div className="identity-header"><NavLink to="/profile">{session.user.display_name}<small>{session.user.role}</small></NavLink><button type="button" className="identity-logout" disabled={loggingOut} onClick={exit}><LogOut size={16} aria-hidden="true" />{loggingOut ? 'Signing out…' : 'Logout'}</button></div>
+            <button onClick={toggleTheme} aria-label="Switch theme">{theme === 'dark' ? <Sun /> : <Moon />}</button>
+          </div>
+        </header>
+        <div className="content">
+          {logoutError && <p className="auth-error" role="alert">Sign-out was not confirmed. {logoutError}</p>}
+          <Routes>
+            <Route path="/profile" element={<Profile session={session} onChanged={onPasswordChanged} />} />
+            <Route path="/" element={changeRequired ? <Navigate to="/profile" replace /> : <Overview />} />
+            <Route path="/analyst" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAnalyst ? <Suspense fallback={<div className="panel" role="status">Loading Analyst…</div>}><Analyst session={analystSession} /></Suspense> : <Forbidden />} />
+            <Route path="/admin/users" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAdmin ? <Suspense fallback={<div className="panel" role="status">Loading users…</div>}><AdminUsers currentUser={session.user} /></Suspense> : <Forbidden />} />
+            <Route path="*" element={<Navigate to={changeRequired ? '/profile' : '/'} replace />} />
+          </Routes>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function Application() {
+  const auth = useAuth()
+  const [theme, setTheme] = useState(() => localStorage.getItem('si-theme') === 'light' ? 'light' : 'dark')
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)
     localStorage.setItem('si-theme', next)
   }
-
-  return (
-    <BrowserRouter>
-      <div
-        className={`workspace ${collapsed ? 'collapsed' : ''}`}
-        data-theme={theme}
-      >
-        <aside className="sidebar">
-          <div className="brand">
-            <BarChart3 size={28} />
-            {!collapsed && <strong>MetricLoom BI</strong>}
-          </div>
-
-          <nav>
-            <NavLink to="/" end title="Overview">
-              <Activity size={20} />
-              {!collapsed && 'Overview'}
-            </NavLink>
-
-            <NavLink to="/analyst" title="AI Analyst">
-              <Bot size={20} />
-              {!collapsed && 'AI Analyst'}
-            </NavLink>
-          </nav>
-
-          <button
-            className="collapse-button"
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label="Toggle sidebar"
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? <ChevronRight /> : <ChevronLeft />}
-          </button>
-        </aside>
-
-        <main>
-          <header>
-            <span className="muted">Business workspace</span>
-
-            <div className="header-actions">
-              <span className={readiness?.status === 'ready'
-                ? 'success'
-                : 'muted'}
-              >
-                {readiness?.status === 'ready'
-                  ? 'System online'
-                  : 'Readiness not confirmed'}
-              </span>
-
-              <button
-                onClick={toggleTheme}
-                aria-label="Switch theme"
-              >
-                {theme === 'dark' ? <Sun /> : <Moon />}
-              </button>
-            </div>
-          </header>
-
-          <div className="content">
-            <Routes>
-              <Route
-                path="/"
-                element={<Overview />}
-              />
-              <Route path="/analyst" element={<Analyst />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </div>
-        </main>
-      </div>
-    </BrowserRouter>
-  )
+  if (auth.state.status === 'checking' || auth.state.status === 'unavailable') {
+    return <div className="workspace auth-shell" data-theme={theme}><main className="auth-login-card">
+      <div className="auth-brand"><BarChart3 size={28} aria-hidden="true" /><strong>MetricLoom BI</strong></div>
+      {auth.state.status === 'checking' ? <p role="status">Checking your session…</p> : <><p className="auth-error" role="alert">{auth.state.message}</p><button type="button" className="primary-button" onClick={() => { void auth.refresh() }}>Retry</button></>}
+    </main></div>
+  }
+  if (auth.state.status === 'anonymous') {
+    const message = auth.state.message
+    return <Routes><Route path="/login" element={<Login theme={theme} toggleTheme={toggleTheme} signIn={auth.signIn} message={message} />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
+  }
+  const session = auth.state.session
+  return <ProtectedWorkspace key={session.session_id} session={session} theme={theme} toggleTheme={toggleTheme}
+    signOut={auth.signOut} onPasswordChanged={() => auth.invalidate('Password changed. Sign in with your new password.')} />
 }
 
-export default App
+export default function App() {
+  return <BrowserRouter><Application /></BrowserRouter>
+}

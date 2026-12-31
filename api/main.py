@@ -1,8 +1,19 @@
 """API entry point for MetricLoom BI."""
 
-from fastapi import FastAPI, Response, status
+import sqlite3
+
+from fastapi import Depends, FastAPI, Request, Response, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 
 from api.analyst import router as analyst_router
+from api.auth.routes import (
+    auth_error_response,
+    require_analyst_query,
+    require_workspace_user,
+)
+from api.auth.routes import router as auth_router
+from api.auth.security import AuthError
 from api.overview import router as overview_router
 from api.readiness import get_dependency_checks
 from api.schemas import HealthResponse, ReadinessResponse
@@ -52,5 +63,39 @@ def readiness(response: Response) -> ReadinessResponse:
         checks=checks,
     )
 
-app.include_router(analyst_router)
-app.include_router(overview_router)
+
+@app.exception_handler(AuthError)
+async def handle_auth_error(_request: Request, error: AuthError):
+    return auth_error_response(error)
+
+
+@app.exception_handler(sqlite3.Error)
+async def handle_storage_error(_request: Request, _error: sqlite3.Error):
+    return auth_error_response(
+        AuthError(503, "storage_unavailable", "Database operation unavailable.")
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(request: Request, error: RequestValidationError):
+    if request.url.path.startswith("/api/v1/auth/"):
+        # Never echo credential-bearing request input in validation responses.
+        return auth_error_response(
+            AuthError(422, "invalid_request", "Invalid authentication request.")
+        )
+    return await request_validation_exception_handler(request, error)
+
+
+@app.middleware("http")
+async def no_store_private_data(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(
+        ("/api/v1/auth/", "/api/v1/analyst/", "/api/v1/analytics/")
+    ):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+app.include_router(auth_router)
+app.include_router(analyst_router, dependencies=[Depends(require_analyst_query)])
+app.include_router(overview_router, dependencies=[Depends(require_workspace_user)])
