@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 MODEL = "qwen2.5-coder:3b"
-OLLAMA_HOST = "http://127.0.0.1:11434"
+OLLAMA_HOST = os.environ.get("METRICLOOM_OLLAMA_HOST", "http://127.0.0.1:11434")
 VECTOR_ROOT = PROJECT_ROOT / "chroma_db"
 
 

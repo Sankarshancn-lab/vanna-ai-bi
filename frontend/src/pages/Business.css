@@ -44,7 +44,6 @@
 .ml-print-report { display:none; }
 @media(max-width:1150px) { .business-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .business-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) { .business-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .business-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .business-panel { padding:12px; } .business-heading button { white-space:normal; } .business-save-form { min-width:0; } }
-@media(max-width:600px) { .workspace .sidebar { flex-wrap:wrap; } .workspace .sidebar nav { flex:1 1 auto; min-width:0; flex-wrap:wrap; } .workspace .sidebar nav a { padding:8px; } }
 @media print {
   .workspace:has(.ml-print-report) { display:block!important; background:white!important; color:black!important; }
   .workspace:has(.ml-print-report) .sidebar,.workspace:has(.ml-print-report) header,.workspace:has(.ml-print-report) .executive>:not(.ml-print-report) { display:none!important; }
@@ -56,4 +55,58 @@
   .ml-print-report th,.ml-print-report td { border:1px solid #888; padding:5pt; text-align:left; }
   .ml-print-report tr { break-inside:avoid; }
   .ml-print-report thead { display:table-header-group; }
+}
+
+/* Common dashboard disclosures and compact research controls. */
+.report-actions { position:relative; min-width:0; margin:0; }
+.report-actions > summary {
+  display:flex; align-items:center; gap:7px; min-height:40px; white-space:nowrap;
+  padding:8px 12px; border:1px solid var(--border); border-radius:8px;
+  background:var(--background); color:var(--text); font-size:13px; cursor:pointer; list-style:none;
+}
+.report-actions > summary::-webkit-details-marker { display:none; }
+.report-actions[open] > summary { border-color:var(--accent); }
+.report-actions[open] > summary svg:last-child,.disclosure-open { transform:rotate(180deg); }
+.report-action-list {
+  position:absolute; top:calc(100% + 6px); right:0; z-index:15;
+  width:260px; max-width:calc(100vw - 32px); display:grid; gap:6px;
+  background:var(--surface); padding:10px; border:1px solid var(--border); border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);
+}
+.report-action-list > button,.report-action-list .business-save > button { justify-content:flex-start; width:100%; }
+.report-action-list .business-save-form { min-width:0; }
+.filter-toggle { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:650; min-height:36px; padding:6px 9px; }
+.filter-summary { font-size:12px; color:var(--muted); line-height:1.5; overflow-wrap:anywhere; }
+.explorer-page { gap:16px; container-type:inline-size; }
+.explorer-page > .business-tabs { padding:5px; gap:4px; border:1px solid var(--border); background:var(--surface); border-radius:10px; }
+.explorer-page > .business-tabs button { border-color:transparent; min-height:38px; flex:1 1 auto; padding:8px 10px; text-align:center; font-size:13px; }
+.explorer-page > .business-tabs button[aria-pressed=true] { border-color:var(--primary); }
+.explorer-page .business-filters { padding:10px 12px; }
+.explorer-filter-top { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.explorer-filter-top .filter-summary { flex:1; }
+.explorer-filter-fields { display:grid; gap:12px; border-top:1px solid var(--border); padding-top:10px; }
+.explorer-filter-fields[hidden] { display:none; }
+.explorer-filter-fields fieldset { border:0; margin:0; padding:0; min-width:0; }
+.explorer-filter-fields legend { font-size:12px; font-weight:650; margin-bottom:7px; color:var(--text); }
+.explorer-filter-fields > .business-actions { justify-content:flex-end; }
+.explorer-page .business-results { gap:12px; }
+.explorer-page .business-kpis { gap:10px; }
+.explorer-page .business-kpis article { gap:4px; padding:14px; }
+.explorer-page .business-kpis strong { font-size:clamp(19px,2vw,27px); line-height:1.2; }
+.explorer-page .business-kpis span { font-size:12px; }
+.explorer-page .result-switch { display:inline-flex; gap:3px; padding:3px; border:1px solid var(--border); border-radius:8px; background:var(--background); }
+.explorer-page .result-switch button { border-color:transparent; min-height:32px; font-size:12px; padding:5px 9px; }
+.explorer-page .result-switch button[aria-pressed=true] { border-color:var(--primary); }
+.explorer-table { display:grid; gap:10px; min-width:0; }
+.report-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start; }
+@container(min-width:940px) {
+  .explorer-page .business-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container(max-width:550px) {
+  .explorer-page .business-kpis { grid-template-columns:minmax(0,1fr); }
+  .explorer-page .business-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .explorer-filter-top .filter-summary { flex-basis:100%; }
+}
+@media(max-width:700px) {
+  .report-action-list { position:static; width:min(260px,100%); box-shadow:none; margin-top:5px; }
 }

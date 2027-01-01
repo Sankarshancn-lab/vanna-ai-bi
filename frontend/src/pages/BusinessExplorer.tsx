@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, Download, RefreshCw } from 'lucide-react'
+import { AlertCircle, ChevronDown, Download, Filter, RefreshCw } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter,
   ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
@@ -11,6 +11,7 @@ import { dimensions, explorerCsv, explorerSearch, labelFor, metrics, moduleQuery
   parseExplorerSearch } from '../features/business/model'
 import type { Dimension, ExplorerQuery, ExplorerResult, Metric, Module } from '../features/business/model'
 import SaveReport from '../features/business/SaveReport'
+import ReportActions from '../features/business/ReportActions'
 import './Business.css'
 
 function formatted(metric: Metric, value: number | null) {
@@ -66,12 +67,14 @@ function ExplorerView({ query, routeKey, commit }: { query: ExplorerQuery; route
     return () => controller.abort()
   }, [query, key])
   const options = loaded.data?.options
-  return <section className="business-page">
+  return <section className="business-page explorer-page">
     <div className="business-heading"><div><h1>Business explorer</h1><p>Curated, read-only SQL analysis of recorded Superstore performance.</p></div>
       <div className="business-actions">
         <button type="button" className="business-button" disabled={!ready} onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /> Refresh</button>
+        <ReportActions>
         <SaveReport key={routeKey} definition={{ kind: 'explorer', query }} disabled={!result} />
         <button type="button" className="business-button" disabled={!result || !result.rows.length} onClick={() => result && downloadCsv('metricloom-business-explorer.csv', explorerCsv(result))}><Download size={16} /> Export CSV</button>
+        </ReportActions>
       </div>
     </div>
     <div className="business-tabs" aria-label="Business analytics modules">
@@ -88,13 +91,21 @@ function ExplorerView({ query, routeKey, commit }: { query: ExplorerQuery; route
 function ExplorerFilters({ query, options, commit }: { query: ExplorerQuery; options?: ExplorerResult['options']; commit: (q: ExplorerQuery) => void }) {
   const [draft, setDraft] = useState(query)
   const [error, setError] = useState('')
+  const [expanded, setExpanded] = useState(false)
   function apply(event: FormEvent) {
     event.preventDefault()
     try { const valid = parseExplorerSearch(explorerSearch(draft)); setError(''); commit(valid) }
     catch (err) { setError(err instanceof Error ? err.message : 'Invalid filters.') }
   }
   return <form className="business-panel business-filters" onSubmit={apply} aria-label="Explorer filters">
-    <div className="business-filter-grid">
+    <div className="explorer-filter-top">
+      <button type="button" className="filter-toggle" aria-expanded={expanded} aria-controls="explorer-filter-fields" onClick={() => setExpanded(value => !value)}>
+        <Filter size={16} aria-hidden="true" /> Filters &amp; ranking <ChevronDown className={expanded ? 'disclosure-open' : undefined} size={15} aria-hidden="true" />
+      </button>
+      <span className="filter-summary">{dimensions[query.dimension]} · {metrics[query.metric]} · {query.direction === 'asc' ? 'Lowest' : 'Highest'} {query.limit}{query.loss_only ? ' · Net-loss groups only' : ''}</span>
+    </div>
+    <div id="explorer-filter-fields" className="explorer-filter-fields" hidden={!expanded}>
+      <fieldset className="business-filter-grid"><legend>Data scope</legend>
       <label>From<input type="date" value={draft.start_date} onChange={e => setDraft({ ...draft, start_date: e.target.value })} /></label>
       <label>To<input type="date" value={draft.end_date} onChange={e => setDraft({ ...draft, end_date: e.target.value })} /></label>
       {(['region', 'category', 'segment'] as const).map(k => {
@@ -102,6 +113,8 @@ function ExplorerFilters({ query, options, commit }: { query: ExplorerQuery; opt
         return <label key={k}>{k[0].toUpperCase()+k.slice(1)}<select value={draft[k]} onChange={e => setDraft({ ...draft, [k]: e.target.value })}>
           <option value="">All</option>{draft[k] && !values.includes(draft[k]) && <option>{draft[k]}</option>}{values.map(value => <option key={value}>{value}</option>)}</select></label>
       })}
+      </fieldset>
+      <fieldset className="business-filter-grid"><legend>Ranking options</legend>
       <label>Group by<select value={draft.dimension} onChange={e => setDraft({ ...draft, dimension: e.target.value as Dimension })}>
         {Object.entries(dimensions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Rank by<select value={draft.metric} onChange={e => setDraft({ ...draft, metric: e.target.value as Metric })}>
@@ -111,15 +124,16 @@ function ExplorerFilters({ query, options, commit }: { query: ExplorerQuery; opt
       <label>Group limit<select value={draft.limit} onChange={e => setDraft({ ...draft, limit: Number(e.target.value) })}>
         {[...new Set([5, 10, 20, 50, 100, draft.limit])].sort((a,b)=>a-b).map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="business-check"><input type="checkbox" checked={draft.loss_only} onChange={e => setDraft({ ...draft, loss_only: e.target.checked })} /> Net-loss groups only</label>
+      </fieldset>
+      <div className="business-actions"><button type="submit" className="primary-button">Apply</button><button type="button" onClick={() => { setError(''); commit(moduleQuery(query.module, defaults)) }}>Reset</button></div>
+      {error && <p className="auth-error" role="alert">{error}</p>}
     </div>
-    <div className="business-actions"><button type="submit" className="primary-button">Apply</button><button type="button" onClick={() => { setError(''); commit(moduleQuery(query.module, defaults)) }}>Reset</button></div>
-    {error && <p className="auth-error" role="alert">{error}</p>}
   </form>
 }
 
 function ExplorerResults({ result }: { result: ExplorerResult }) {
   const { query, options, rows } = result
-  const [chart, setChart] = useState<'ranking' | 'scatter'>('ranking')
+  const [chart, setChart] = useState<'ranking' | 'scatter' | 'table'>('ranking')
   const graph = rows.slice(0, 12).map(row => ({ ...row, short: labelFor(row, query.dimension).length > 28 ? labelFor(row, query.dimension).slice(0, 27) + '…' : labelFor(row, query.dimension) }))
   const scoped = [query.region || 'All regions', query.category || 'All categories', query.segment || 'All segments'].join(' · ')
   const lead = rows.find(row => row[query.metric] !== null)
@@ -131,19 +145,19 @@ function ExplorerResults({ result }: { result: ExplorerResult }) {
       {query.loss_only && ' Rankings show net-loss groups only; the KPI totals still describe the full scope.'}</p>
     {!rows.length ? <p className="business-panel" role="status">No matching groups. Change or reset the filters.</p> : <>
       <div className="business-panel">
-        <div className="business-heading"><div><h2>{chart === 'ranking' ? 'Ranked performance' : 'Revenue vs profit'}</h2>
-          <p>{chart === 'ranking' ? `First ${graph.length} returned groups · ${metrics[query.metric]} · ${query.direction === 'asc' ? 'lowest' : 'highest'} first` : `All ${rows.length} returned groups · USD per axis`}</p></div>
-          <div className="business-tabs"><button type="button" aria-pressed={chart==='ranking'} onClick={()=>setChart('ranking')}>Ranking</button><button type="button" aria-pressed={chart==='scatter'} onClick={()=>setChart('scatter')}>Scatter</button></div></div>
+        <div className="business-heading"><div><h2>{chart === 'ranking' ? 'Ranked performance' : chart === 'scatter' ? 'Revenue vs profit' : 'Group details'}</h2>
+          <p>{chart === 'ranking' ? `First ${graph.length} returned groups · ${metrics[query.metric]} · ${query.direction === 'asc' ? 'lowest' : 'highest'} first` : chart === 'scatter' ? `All ${rows.length} returned groups · USD per axis` : `Showing ${rows.length} of ${result.matched_groups} matching groups`}</p></div>
+          <div className="business-tabs result-switch" role="group" aria-label="Analysis view"><button type="button" aria-pressed={chart==='ranking'} onClick={()=>setChart('ranking')}>Ranking</button><button type="button" aria-pressed={chart==='scatter'} onClick={()=>setChart('scatter')}>Scatter</button><button type="button" aria-pressed={chart==='table'} onClick={()=>setChart('table')}>Table</button></div></div>
         {chart === 'ranking' ? <div className="business-chart" aria-label="Ranked group bar chart">
-          <ResponsiveContainer width="100%" height={Math.max(230, graph.length*36+45)}>
+          <ResponsiveContainer width="100%" height={Math.max(190, graph.length*28+40)}>
             <BarChart data={graph} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 12 }}>
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" horizontal={false}/><XAxis type="number" tickFormatter={axis} tick={{fill:'var(--muted)',fontSize:12}}/>
               <YAxis type="category" dataKey="short" width={128} tick={{fill:'var(--muted)',fontSize:11}}/><Tooltip contentStyle={chartTooltip} labelStyle={{color:'var(--text)'}} formatter={value=>formatted(query.metric,typeof value==='number'?value:null)}/>
-              <ReferenceLine x={0} stroke="var(--muted)" /><Bar dataKey={query.metric} name={metrics[query.metric]} isAnimationActive={false}>
-                {graph.map(row=><Cell key={row.key} fill={row[query.metric] !== null && row[query.metric]! < 0 ? '#e66a82' : '#648de5'}/>)}</Bar>
+              <ReferenceLine x={0} stroke="var(--muted)" /><Bar dataKey={query.metric} name={metrics[query.metric]} maxBarSize={21} radius={3} isAnimationActive={false}>
+                {graph.map(row=><Cell key={row.key} fill={row[query.metric] !== null && row[query.metric]! < 0 ? 'var(--chart-negative)' : 'var(--chart-primary)'}/>)}</Bar>
             </BarChart>
-          </ResponsiveContainer></div> : <div className="business-chart" aria-label="Revenue and profit scatter chart">
-          <ResponsiveContainer width="100%" height={315}><ScatterChart margin={{top:15,right:18,bottom:25,left:22}}>
+          </ResponsiveContainer></div> : chart === 'scatter' ? <div className="business-chart" aria-label="Revenue and profit scatter chart">
+          <ResponsiveContainer width="100%" height={275}><ScatterChart margin={{top:15,right:18,bottom:25,left:22}}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 4"/><XAxis type="number" dataKey="revenue" name="Revenue" label={{value:"Revenue (USD)",position:"insideBottom",offset:-12,fill:"var(--muted)",fontSize:12}} tickFormatter={axis} tick={{fill:'var(--muted)',fontSize:12}}/>
             <YAxis type="number" dataKey="profit" name="Profit" label={{value:"Profit (USD)",angle:-90,position:"insideLeft",fill:"var(--muted)",fontSize:12}} tickFormatter={axis} tick={{fill:'var(--muted)',fontSize:12}}/><ReferenceLine y={0} stroke="var(--muted)"/>
             <Tooltip cursor={{strokeDasharray:'3 3'}} content={({ active, payload }) => {
@@ -152,19 +166,19 @@ function ExplorerResults({ result }: { result: ExplorerResult }) {
                 <strong>{labelFor(point, query.dimension)}</strong><span>Revenue: {money(point.revenue)}</span><span>Profit: {money(point.profit)}</span>
               </div> : null
             }}/>
-            <Scatter name="Group" data={rows} isAnimationActive={false}>{rows.map(row=><Cell key={row.key} fill={row.profit<0?'#e66a82':'#43bca7'}/>)}</Scatter>
-          </ScatterChart></ResponsiveContainer></div>}
-        {lead && <p className="business-notice">{labelFor(lead, query.dimension)} is first in the selected ranking at {formatted(query.metric, lead[query.metric])}. {rows.length < result.matched_groups && 'More groups match the filters than are returned.'}</p>}
-      </div>
-      <section className="business-panel"><h2>Group details</h2><p className="muted">Showing {rows.length} of {result.matched_groups} matching groups in the applied rank order. Counts of distinct orders and customers are not additive across groups.</p>
-        <div className="business-table-scroll"><table className="business-table"><thead><tr>
+            <Scatter name="Group" data={rows} isAnimationActive={false}>{rows.map(row=><Cell key={row.key} fill={row.profit<0?'var(--chart-negative)':'var(--chart-positive)'}/>)}</Scatter>
+          </ScatterChart></ResponsiveContainer></div> : null}
+        {chart === 'ranking' && lead && <p className="business-notice">{labelFor(lead, query.dimension)} is first in the selected ranking at {formatted(query.metric, lead[query.metric])}. {rows.length < result.matched_groups && 'More groups match the filters than are returned.'}</p>}
+      {chart === 'table' && <section className="explorer-table"><p className="muted">Counts of distinct orders and customers are not additive across groups.</p>
+        <div className="business-table-scroll" tabIndex={0} role="region" aria-label="Scrollable group details"><table className="business-table"><thead><tr>
           {['Rank', dimensions[query.dimension], 'Revenue', 'Profit', 'Margin', 'Orders', 'Customers', 'Units', 'Loss lines', 'Avg. ship days', 'Avg. discount', 'Revenue share'].map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>{rows.map((row,i)=><tr key={row.key}><td>{i+1}</td><th scope="row">{labelFor(row, query.dimension)}</th>
           <td>{money(row.revenue)}</td><td className={row.profit<0?'business-negative':''}>{money(row.profit)}</td><td>{formatted('margin',row.margin)}</td>
           <td>{number(row.orders)}</td><td>{number(row.customers)}</td><td>{number(row.quantity)}</td><td>{number(row.loss_lines)}</td>
           <td>{formatted('ship_days',row.ship_days)}</td><td>{formatted('discount',row.discount)}</td><td>{formatted('margin',row.revenue_share)}</td></tr>)}</tbody></table></div>
         <p className="business-notice">Shipping lead time and discount are unweighted averages across order lines; revenue share uses full filtered revenue. {query.dimension==='product' && 'Products are grouped by product ID; label is the alphabetically first recorded name.'}</p>
-      </section>
+      </section>}
+      </div>
     </>}
   </div>
 }

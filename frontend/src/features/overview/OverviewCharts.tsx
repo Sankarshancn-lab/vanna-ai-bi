@@ -83,15 +83,15 @@ function TrendChart({ snapshot, disabled, onMonth }: Props) {
     <article className="dashboard-card trend-card">
       <div className="chart-header">
         <div><h2>Monthly performance</h2><p>{period} · {metric === 'orders' ? 'Distinct orders' : 'USD'}</p></div>
-        <MetricButtons metric={metric} onChange={setMetric} />
       </div>
-      <ChartControls title="Monthly performance" view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} />
+      <div className="chart-command-row"><MetricButtons metric={metric} onChange={setMetric} />
+      <ChartControls title="Monthly performance" view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} /></div>
       <p className="chart-instruction">{selected ? `${monthLabel(selected)} selected · click again to clear` : 'Select a month to drill into its performance.'}</p>
       {view === 'table' ? (
         <ChartTable title="Monthly performance" points={sorted} metric={metric} selected={selected} disabled={disabled}
           onSelect={onMonth} monthly sort={sort} onSort={setSort} />
       ) : points.length ? (
-        <ResponsiveContainer width="100%" height={310}>
+        <ResponsiveContainer width="100%" height={250}>
           <LineChart data={points} onClick={choose} margin={{ left: 4, right: 12, top: 12 }}>
             <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="4 4" />
             <XAxis dataKey="label" stroke="var(--muted)" tickFormatter={monthLabel} minTickGap={28} fontSize={11} />
@@ -131,22 +131,22 @@ function DimensionChart({ snapshot, disabled, onDimension, dimension }: Props & 
     <article className="dashboard-card dimension-card">
       <div className="chart-header">
         <div><h2>{heading}</h2><p>{metric === 'orders' ? 'Distinct orders' : 'USD'} · other filters retained</p></div>
-        <MetricButtons metric={metric} onChange={setMetric} />
       </div>
-      <ChartControls title={heading} view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} />
+      <div className="chart-command-row"><MetricButtons metric={metric} onChange={setMetric} />
+      <ChartControls title={heading} view={view} onChange={setView} onExport={exportContext} exportDisabled={disabled || !points.length} /></div>
       <p className="chart-instruction">{selected ? `${selected} selected · click again to clear` : `Select a ${dimension} to filter the dashboard.`}</p>
       {view === 'table' ? (
         <ChartTable title={heading} points={sorted} metric={metric} selected={selected} disabled={disabled}
           sort={sort} onSort={setSort} onSelect={label => onDimension(dimension, label)} />
       ) : points.length ? (
-        <ResponsiveContainer width="100%" height={264}>
-          <BarChart data={points} margin={{ left: 0, right: 10, top: 12 }}>
-            <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="4 4" />
-            <XAxis dataKey="label" stroke="var(--muted)" interval={0} tick={{ fontSize: 11 }} />
-            <YAxis stroke="var(--muted)" tickFormatter={axis} width={48} fontSize={11} />
+        <ResponsiveContainer width="100%" height={Math.max(160, points.length * 36 + 40)}>
+          <BarChart data={points} layout="vertical" margin={{ left: 0, right: 16, top: 8, bottom: 2 }}>
+            <CartesianGrid stroke="var(--border)" horizontal={false} strokeDasharray="4 4" />
+            <XAxis type="number" stroke="var(--muted)" tickFormatter={axis} tick={{ fontSize: 11 }} minTickGap={20} />
+            <YAxis type="category" dataKey="label" width={dimension === 'category' ? 100 : 65} stroke="var(--muted)" tick={{ fontSize: 11 }} interval={0} />
             <Tooltip content={(event: unknown) => <ChartTooltip event={event} points={points} metric={metric} period={period} />} />
-            <ReferenceLine y={0} stroke="var(--muted)" />
-            <Bar dataKey={metric} name={names[metric]} fill={chartColor[metric]} radius={3}
+            <ReferenceLine x={0} stroke="var(--muted)" />
+            <Bar dataKey={metric} name={names[metric]} fill={chartColor[metric]} radius={3} maxBarSize={27}
               onClick={choose} isAnimationActive={false} cursor={disabled ? 'default' : 'pointer'}>
               {points.map(point => (
                 <Cell key={point.label} fill={chartColor[metric]}
@@ -174,10 +174,9 @@ function DimensionChart({ snapshot, disabled, onDimension, dimension }: Props & 
 export default function OverviewCharts(props: Props) {
   const kpis = props.snapshot.data.kpis
   return (
-    <div className="dashboard-charts interactive-charts">
+    <section className="dashboard-charts interactive-charts" aria-label="Performance analysis">
+      <div className="chart-primary-grid">
       <TrendChart {...props} />
-      <DimensionChart {...props} dimension="region" />
-      <DimensionChart {...props} dimension="category" />
       <article className="dashboard-card profitability-card">
         <h2>Profitability watch</h2>
         <p className="muted">Individual order lines that recorded a loss in the selected scope.</p>
@@ -186,6 +185,12 @@ export default function OverviewCharts(props: Props) {
           <div className="loss-stat"><span>Combined negative profit</span><strong>{money(kpis.negative_profit)}</strong></div>
         </div>
       </article>
-    </div>
+      </div>
+      <div className="breakdown-heading"><h2>Performance breakdown</h2></div>
+      <div className="chart-breakdown-grid">
+        <DimensionChart {...props} dimension="region" />
+        <DimensionChart {...props} dimension="category" />
+      </div>
+    </section>
   )
 }

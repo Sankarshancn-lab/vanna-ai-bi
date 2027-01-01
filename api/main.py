@@ -2,11 +2,13 @@
 
 import sqlite3
 
+from config.settings import APP_NAME, APP_VERSION
 from fastapi import Depends, FastAPI, Request, Response, status
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 
 from api.analyst import router as analyst_router
+from api.audit_middleware import security_audit
 from api.auth.routes import (
     auth_error_response,
     require_analyst_query,
@@ -20,7 +22,6 @@ from api.overview import router as overview_router
 from api.readiness import get_dependency_checks
 from api.reports import router as reports_router
 from api.schemas import HealthResponse, ReadinessResponse
-from config.settings import APP_NAME, APP_VERSION
 
 app = FastAPI(
     title=f"{APP_NAME} API",
@@ -98,6 +99,8 @@ async def no_store_private_data(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+
+app.middleware("http")(security_audit)
 
 app.include_router(auth_router)
 app.include_router(analyst_router, dependencies=[Depends(require_analyst_query)])

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  activateSession, activeSessionId, errorMessage, getSession, login, logout, SESSION_EXPIRED_EVENT,
+  activateSession, activeSessionId, errorMessage, getSession, beginLogin, isChallenge, verifyFactor, logout, SESSION_EXPIRED_EVENT,
 } from './client'
 import type { AuthSession } from './client'
 
@@ -84,7 +84,16 @@ export function useAuth() {
 
   async function signIn(username: string, password: string) {
     generation.current++
-    const session = await login(username, password)
+    const result = await beginLogin(username, password)
+    if (isChallenge(result)) return result
+    activateSession(result)
+    setState({ status: 'authenticated', session: result })
+    return null
+  }
+
+  async function completeMfa(challenge: string, code: string, recovery: boolean, trust: boolean) {
+    generation.current++
+    const session = await verifyFactor(challenge, code, recovery, trust)
     activateSession(session)
     setState({ status: 'authenticated', session })
   }
@@ -95,5 +104,5 @@ export function useAuth() {
     invalidate('Signed out.')
   }
 
-  return { state, refresh, signIn, signOut, invalidate }
+  return { state, refresh, signIn, completeMfa, signOut, invalidate }
 }

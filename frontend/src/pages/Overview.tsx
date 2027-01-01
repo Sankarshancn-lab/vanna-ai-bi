@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { Line, LineChart, ResponsiveContainer } from 'recharts'
 import {
-  AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, DollarSign, Download, Link2,
+  AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, ChevronDown, DollarSign, Download, Link2,
   Filter, Percent, Printer, Receipt, RefreshCw, ShoppingBag, Users, Wallet, WifiOff, X,
 } from 'lucide-react'
 import {
@@ -15,6 +15,7 @@ import { useOverviewData } from '../features/overview/useOverviewData'
 import { parseSelection, selectionSearch } from '../features/overview/urlState'
 import { dashboardCsv, downloadCsv } from '../features/overview/tableExport'
 import SaveReport from '../features/business/SaveReport'
+import ReportActions from '../features/business/ReportActions'
 import PrintOverview from '../features/business/PrintOverview'
 import OverviewCharts from '../features/overview/OverviewCharts'
 import './Overview.css'
@@ -146,6 +147,30 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
     average_order_value: point.orders ? point.revenue / point.orders : null,
   }))
   const comparison = snapshot?.comparison
+  function renderMetric(card: (typeof cards)[number], kind: 'financial' | 'operational') {
+    const value = comparison?.available ? comparison.changes[card.key] : null
+    const valid = typeof value === 'number' && Number.isFinite(value)
+    const direction = valid ? value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral' : 'neutral'
+    const hasSparkline = monthly.filter(point => typeof point[card.key] === 'number').length > 1
+    return <article className={`kpi-card metric-${kind}`} key={card.key}>
+      <div className="kpi-label">{card.title}<span className="metric-icon"><card.icon size={16} aria-hidden="true" /></span></div>
+      <strong>{card.value}</strong>
+      <small>{card.detail}</small>
+      {comparison?.available && <div className={`metric-change ${direction}`}>
+        {valid ? <>
+          {value > 0 ? <ArrowUpRight size={14} aria-hidden="true" /> : value < 0 ? <ArrowDownRight size={14} aria-hidden="true" /> : null}
+          {value > 0 ? '+' : ''}{value.toFixed(2)}{card.key === 'margin' ? ' pp' : '%'} <span>vs comparison period</span>
+        </> : <span>Not comparable</span>}
+      </div>}
+      {hasSparkline && <div className="sparkline" aria-hidden="true">
+        <ResponsiveContainer width="100%" height={kind === 'financial' ? 30 : 24}>
+          <LineChart data={monthly}>
+            <Line type="linear" dataKey={card.key} stroke="var(--ml-blue)" strokeWidth={2} dot={false} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>}
+    </article>
+  }
 
   return (
     <section className="executive" aria-label="Executive overview">
@@ -159,12 +184,14 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
           <button type="button" className="refresh-button" disabled={loading} onClick={() => setRevision(value => value + 1)}>
             <RefreshCw size={16} className={loading ? 'rotating' : undefined} /> Refresh
           </button>
+          <ReportActions>
           <button type="button" className="refresh-button" onClick={shareLink}><Link2 size={16} aria-hidden="true" /> Copy link</button>
           <SaveReport key={routeKey} definition={{kind: 'overview', selection}} disabled={!snapshot || loading || Boolean(error)} />
           <button type="button" className="refresh-button" disabled={!snapshot || loading || Boolean(error)} onClick={() => window.print()}><Printer size={16} /> Print report</button>
           <button type="button" className="refresh-button" title="Export the fully filtered dashboard data" disabled={!snapshot || loading || Boolean(error)} onClick={exportDashboard}>
             <Download size={16} aria-hidden="true" /> Export CSV
           </button>
+          </ReportActions>
         </div>
       </div>
       {snapshot && !loading && !error && <PrintOverview snapshot={snapshot} />}
@@ -181,39 +208,20 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
       {loading && !data && <div className="kpi-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="kpi-card metric-skeleton"><div /><div /><div /></div>)}</div>}
       {snapshot && kpis && (
         <div aria-busy={loading} className={`dashboard-results ${loading || error ? 'is-stale' : ''}`}>
-          <div className="comparison-note">
-            {comparison?.available
-              ? `${comparison.label || 'Compared with prior equal-day period'} · ${displayDate(comparison.previous_start)} – ${displayDate(comparison.previous_end)}`
-              : comparison?.reason || 'No comparable prior period. Select a shorter recorded date range.'}
-            {snapshot.selection.yearCompare && snapshot.selection.month && ' · Month drill uses its previous equal-day period.'}
-          </div>
-          <div className="kpi-grid">
-            {cards.map(card => {
-              const value = comparison?.available ? comparison.changes[card.key] : null
-              const valid = typeof value === 'number' && Number.isFinite(value)
-              const direction = valid ? value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral' : 'neutral'
-              const hasSparkline = monthly.filter(point => typeof point[card.key] === 'number').length > 1
-              return (
-                <article className="kpi-card" key={card.key}>
-                  <div className="kpi-label">{card.title}<span className="metric-icon"><card.icon size={17} aria-hidden="true" /></span></div>
-                  <strong>{card.value}</strong><small>{card.detail}</small>
-                  <div className={`metric-change ${direction}`}>
-                    {valid ? <>
-                      {value > 0 ? <ArrowUpRight size={14} aria-hidden="true" /> : value < 0 ? <ArrowDownRight size={14} aria-hidden="true" /> : null}
-                      {value > 0 ? '+' : ''}{value.toFixed(2)}{card.key === 'margin' ? ' pp' : '%'} <span>vs comparison period</span>
-                    </> : <span>{comparison?.available ? 'Not comparable' : '—'}</span>}
-                  </div>
-                  {hasSparkline && <div className="sparkline" aria-hidden="true">
-                    <ResponsiveContainer width="100%" height={38}>
-                      <LineChart data={monthly}>
-                        <Line type="linear" dataKey={card.key} stroke="var(--ml-blue)" strokeWidth={2} dot={false} isAnimationActive={false} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>}
-                </article>
-              )
-            })}
-          </div>
+          <section className="kpi-grid summary-stack" aria-label="Performance snapshot">
+            <div className="summary-heading">
+              <h2>Financial performance</h2>
+              <p className="comparison-note">
+                {comparison?.available
+                  ? `${comparison.label || 'Compared with prior equal-day period'} · ${displayDate(comparison.previous_start)} – ${displayDate(comparison.previous_end)}`
+                  : comparison?.reason || 'No comparable prior period. Select a shorter recorded date range.'}
+                {snapshot.selection.yearCompare && snapshot.selection.month && ' · Month drill uses its previous equal-day period.'}
+              </p>
+            </div>
+            <div className="financial-grid">{cards.slice(0, 3).map(card => renderMetric(card, 'financial'))}</div>
+            <h2 className="operational-title">Orders &amp; customers</h2>
+            <div className="operational-grid">{cards.slice(3).map(card => renderMetric(card, 'operational'))}</div>
+          </section>
           {kpis.orders === 0 && <div role="status" className="dashboard-card">No records match these filters. Clear a filter to broaden your results.</div>}
           <OverviewCharts snapshot={snapshot} disabled={loading || Boolean(error)}
             onDimension={selectDimension} onMonth={selectMonth} />
@@ -234,6 +242,7 @@ function OverviewFilters({ selection, options, loading, error, chips, commit, re
 }) {
   const [draft, setDraft] = useState<Filters>(selection.filters)
   const [formError, setFormError] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const first = options?.first_date ?? null
   const last = options?.last_date ?? null
   const annualPair = options ? yearPair(options) : null
@@ -272,13 +281,16 @@ function OverviewFilters({ selection, options, loading, error, chips, commit, re
   return (
     <form className="filter-panel compact-filter" onSubmit={apply} aria-label="Business filters">
         <div className="filter-top">
-          <div className="filter-title"><Filter size={16} /> Filters</div>
+          <button type="button" className="filter-toggle" aria-expanded={expanded} aria-controls="overview-filter-fields" onClick={() => setExpanded(value => !value)}>
+            <Filter size={16} aria-hidden="true" /> Filters <ChevronDown className={expanded ? 'disclosure-open' : undefined} size={15} aria-hidden="true" />
+          </button>
+          <span className="filter-summary">{chips.length ? `${chips.length} applied` : 'All history · All regions, categories and segments'}</span>
           <button type="button" className="calendar-compare" disabled={!annualPair || loading}
             aria-pressed={selection.yearCompare && !selection.month} onClick={() => { setFormError(''); if (annualPair) { const next = { ...selection.filters, ...annualPair.current }; setDraft(next); commit({ filters: next, month: '', yearCompare: true }) } }}>
             2017 vs 2016
           </button>
         </div>
-        <div className="filter-fields">
+        <div className="filter-fields" id="overview-filter-fields" hidden={!expanded}>
           <label>Date range
             <select value={chosenPreset} onChange={event => choosePreset(event.target.value as Preset | 'custom')}>
               {presets.map(preset => <option key={preset.key} value={preset.key} disabled={preset.key !== 'all' && (!first || !last)}>{preset.label}</option>)}

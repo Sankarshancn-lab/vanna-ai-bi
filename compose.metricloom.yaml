@@ -1,0 +1,50 @@
+# Local Docker Desktop deployment only. Use python -m api.deploy_local start.
+services:
+  metricloom:
+    image: metricloom-bi:local
+    build:
+      context: "${METRICLOOM_DEPLOY_ROOT:?Run preparation first}/build"
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      METRICLOOM_AUTH_DB: /runtime/identity/auth.sqlite3
+      METRICLOOM_MFA_KEY_FILE: /runtime/identity/auth.sqlite3.mfa-key
+      METRICLOOM_AUTH_ORIGINS: "http://127.0.0.1:8080,http://localhost:8080"
+      METRICLOOM_SECURE_COOKIE: "0"
+      METRICLOOM_ENTERPRISE_ONLY: "${METRICLOOM_DEPLOY_ENTERPRISE_ONLY:-0}"
+      METRICLOOM_ALLOWED_DOMAINS: "${METRICLOOM_DEPLOY_ALLOWED_DOMAINS:-}"
+      METRICLOOM_SSO_REQUIRED_DOMAINS: "${METRICLOOM_DEPLOY_SSO_DOMAINS:-}"
+      METRICLOOM_OLLAMA_HOST: "http://host.docker.internal:11434"
+      ANONYMIZED_TELEMETRY: "False"
+    volumes:
+      - type: bind
+        source: "${METRICLOOM_DEPLOY_ROOT:?Run preparation first}/state/data"
+        target: /runtime/data
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${METRICLOOM_DEPLOY_ROOT:?Run preparation first}/state/chroma_db"
+        target: /app/chroma_db
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${METRICLOOM_DEPLOY_ROOT:?Run preparation first}/state/identity"
+        target: /runtime/identity
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${METRICLOOM_DEPLOY_ROOT:?Run preparation first}/state/cache"
+        target: /home/metricloom/.cache
+        bind: {create_host_path: false}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5).close()"]
+      interval: 20s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 30s

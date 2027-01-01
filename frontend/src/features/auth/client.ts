@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'analyst' | 'viewer'
 export type UserInfo = {
   id: string; username: string; display_name: string; role: Role; active: boolean
-  must_change_password: boolean; created_at: number
+  must_change_password: boolean; created_at: number; work_email?: string | null
 }
 export type AuthSession = {
   user: UserInfo; session_id: string; csrf_token: string; expires_at: number; idle_expires_at: number
@@ -14,11 +14,13 @@ let active: AuthSession | null = null
 export class AuthError extends Error {
   readonly code: string
   readonly status: number
-  constructor(code: string, message: string, status = 0) {
+  readonly retryAfter: number
+  constructor(code: string, message: string, status = 0, retryAfter = 0) {
     super(message)
     this.name = 'AuthError'
     this.code = code
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 
@@ -49,6 +51,7 @@ export function parseUser(value: unknown): UserInfo {
   if (!user || typeof user.id !== 'string' || !user.id || typeof user.username !== 'string' ||
       typeof user.display_name !== 'string' || !['admin', 'analyst', 'viewer'].includes(String(user.role)) ||
       typeof user.active !== 'boolean' || typeof user.must_change_password !== 'boolean' ||
+      (user.work_email !== undefined && user.work_email !== null && typeof user.work_email !== 'string') ||
       typeof user.created_at !== 'number' || !Number.isSafeInteger(user.created_at) ||
       user.created_at < 0) throw new AuthError('invalid_response', 'The identity service returned an invalid user.')
   return user as unknown as UserInfo
@@ -76,11 +79,13 @@ export function canManageUsers(user: UserInfo): boolean {
   return user.active && !user.must_change_password && user.role === 'admin'
 }
 
-async function readError(response: Response): Promise<AuthError> {
+export async function readError(response: Response): Promise<AuthError> {
   const value: unknown = await response.json().catch(() => null)
   const detail = record(record(value)?.detail)
+  const retry = Number(response.headers.get('Retry-After'))
+  const retryAfter = Number.isFinite(retry) ? Math.max(0, Math.min(retry, 86400)) : 0
   if (detail && typeof detail.code === 'string' && typeof detail.message === 'string' && detail.message.length <= 500) {
-    return new AuthError(detail.code, detail.message, response.status)
+    return new AuthError(detail.code, detail.message, response.status, retryAfter)
   }
   return new AuthError('request_failed', `Authentication request failed (HTTP ${response.status}).`, response.status)
 }
@@ -105,17 +110,45 @@ export async function authorizedFetch(input: RequestInfo | URL, init?: RequestIn
 const base = '/api/v1/auth'
 
 export async function getSession(signal?: AbortSignal): Promise<AuthSession | null> {
-  const response = await fetch(base + '/me', { signal, credentials: 'same-origin', cache: 'no-store' })
+  const response = await fetch(base + '/me', { signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error' })
   if (response.status === 401) return null
   if (!response.ok) throw await readError(response)
   return parseSession(await response.json())
 }
 
-export async function login(username: string, password: string): Promise<AuthSession> {
+export type MFAChallenge = { status: 'mfa_required'; challenge_id: string; expires_at: number; trust_available: boolean }
+export type LoginResult = AuthSession | MFAChallenge
+export function isChallenge(value: LoginResult): value is MFAChallenge { return 'status' in value && value.status === 'mfa_required' }
+export async function beginLogin(username: string, password: string): Promise<LoginResult> {
   const response = await fetch(base + '/login', {
-    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+    method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
     headers: { 'Content-Type': 'application/json', 'X-MetricLoom-Request': '1' },
     body: JSON.stringify({ username, password }),
+  })
+  if (!response.ok) throw await readError(response)
+  const data: unknown = await response.json()
+  if (response.status === 202) {
+    const value = record(data)
+    if (value?.status !== 'mfa_required' || typeof value.challenge_id !== 'string' ||
+        !/^[A-Za-z0-9_-]{43}$/.test(value.challenge_id) ||
+        typeof value.expires_at !== 'number' || !Number.isSafeInteger(value.expires_at) ||
+        typeof value.trust_available !== 'boolean') throw new AuthError('invalid_response', 'Invalid verification challenge.')
+    return value as unknown as MFAChallenge
+  }
+  return parseSession(data)
+}
+
+export async function login(username: string, password: string): Promise<AuthSession> {
+  const result = await beginLogin(username, password)
+  if (isChallenge(result)) throw new AuthError('mfa_required', 'Authenticator verification is required.')
+  return result
+}
+
+export async function verifyFactor(challenge_id: string, code: string, recovery: boolean, trust_device: boolean) {
+  const response = await fetch(base + '/mfa/verify', {
+    method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    headers: { 'Content-Type': 'application/json', 'X-MetricLoom-Request': '1' },
+    body: JSON.stringify({ challenge_id, code, recovery, trust_device }),
   })
   if (!response.ok) throw await readError(response)
   return parseSession(await response.json())
@@ -126,7 +159,7 @@ export async function logout(): Promise<void> {
   if (!response.ok && response.status !== 401) throw await readError(response)
 }
 
-async function authJson(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
+export async function authJson(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
   const response = await authorizedFetch(base + path, {
     method, signal, headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -145,7 +178,7 @@ export async function listUsers(signal?: AbortSignal): Promise<UserInfo[]> {
   return value.map(parseUser)
 }
 
-export async function createUser(user: { username: string; display_name: string; role: Role; password: string }) {
+export async function createUser(user: { username: string; display_name: string; role: Role; password: string; work_email?: string | null }) {
   return parseUser(await authJson('/users', 'POST', user))
 }
 
@@ -160,4 +193,8 @@ export async function resetUserPassword(id: string, password: string) {
 export function errorMessage(error: unknown): string {
   if (error instanceof AuthError) return error.message
   return 'Unable to reach the identity service. Check the backend and try again.'
+}
+
+export async function updateWorkEmail(id: string, work_email: string | null) {
+  return parseUser(await authJson('/users/' + encodeURIComponent(id) + '/email', 'PUT', { work_email }))
 }

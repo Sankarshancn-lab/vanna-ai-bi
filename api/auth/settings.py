@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from api.auth.enterprise import DOMAIN
+
 
 @dataclass(frozen=True)
 class AuthSettings:
@@ -16,6 +18,20 @@ class AuthSettings:
     throttle_seconds: int = 300
     account_attempts: int = 5
     address_attempts: int = 40
+    enterprise_only: bool = False
+    allowed_domains: frozenset[str] = frozenset()
+    sso_domains: frozenset[str] = frozenset()
+    mfa_key_file: Path | None = None
+
+    @property
+    def key_path(self) -> Path:
+        return self.mfa_key_file or self.database.with_name(
+            self.database.name + ".mfa-key"
+        )
+
+    @property
+    def trust_cookie_name(self) -> str:
+        return "__Host-metricloom_trusted"
 
     @property
     def cookie_name(self) -> str:
@@ -67,4 +83,25 @@ def load_settings() -> AuthSettings:
             raise ValueError(
                 "Invalid authentication origin or cookie security configuration."
             )
-    return AuthSettings(database.resolve(), origins, secure == "1")
+    enterprise = os.environ.get("METRICLOOM_ENTERPRISE_ONLY", "0")
+    if enterprise not in {"0", "1"}:
+        raise ValueError("METRICLOOM_ENTERPRISE_ONLY must be 0 or 1.")
+
+    def domains(name: str) -> frozenset[str]:
+        values = frozenset(
+            v.strip().lower() for v in os.environ.get(name, "").split(",") if v.strip()
+        )
+        if any(not DOMAIN.fullmatch(v) for v in values):
+            raise ValueError(f"Invalid domain in {name}.")
+        return values
+
+    key = os.environ.get("METRICLOOM_MFA_KEY_FILE")
+    return AuthSettings(
+        database.resolve(),
+        origins,
+        secure == "1",
+        enterprise_only=enterprise == "1",
+        allowed_domains=domains("METRICLOOM_ALLOWED_DOMAINS"),
+        sso_domains=domains("METRICLOOM_SSO_REQUIRED_DOMAINS"),
+        mfa_key_file=Path(key).expanduser().resolve() if key else None,
+    )

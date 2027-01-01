@@ -1,0 +1,38 @@
+# Both builds use the existing package manifest and lock/constraints.
+# This file is copied into a sanitized, source-only build context by deploy_local.
+FROM node:24-bookworm-slim AS frontend
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.11.9-slim-bookworm AS dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt requirements-api.txt requirements-lock.txt /tmp/requirements/
+RUN python -m venv /venv \
+    && /venv/bin/python -m pip install --no-cache-dir \
+       -r /tmp/requirements/requirements-api.txt \
+       -c /tmp/requirements/requirements-lock.txt \
+    && /venv/bin/python -m pip check
+
+FROM python:3.11.9-slim-bookworm
+ENV PATH="/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    HOME=/home/metricloom
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 10001 metricloom \
+    && useradd -m -u 10001 -g 10001 metricloom \
+    && mkdir -p /app/chroma_db /runtime/data /runtime/identity /home/metricloom/.cache \
+    && chown -R metricloom:metricloom /app /runtime /home/metricloom
+WORKDIR /app
+COPY --from=dependencies /venv /venv
+COPY --chown=10001:10001 api/ ./api/
+COPY --chown=10001:10001 src/ ./src/
+COPY --chown=10001:10001 config/ ./config/
+COPY --chown=10001:10001 scripts/ ./scripts/
+COPY --from=frontend --chown=10001:10001 /build/frontend/dist/ ./frontend/dist/
+USER 10001:10001
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "api.deployment_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers"]

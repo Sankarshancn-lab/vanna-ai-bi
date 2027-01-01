@@ -1,10 +1,6 @@
 # MetricLoom BI - Product Design System
 
-
-
 ## Product Identity
-
-
 
 - Product: MetricLoom BI
 
@@ -18,11 +14,7 @@
 
 - Alternative theme: Light
 
-
-
 ## Technology
-
-
 
 - React
 
@@ -30,95 +22,59 @@
 
 - Vite
 
-- Tailwind CSS
-
-- shadcn/ui
+- Shared CSS tokens and component styles
 
 - Lucide Icons
 
-- Plotly.js
+- Recharts
 
 - FastAPI
 
 - Existing Vanna AI backend
 
-
-
 ## Dark Theme
 
-
-
 | Token | Value |
-
 |---|---|
 
-| background | #0B1120 |
-
-| sidebar | #0F172A |
-
-| surface | #111C2E |
-
-| primary | #6366F1 |
-
-| secondary | #38BDF8 |
-
-| success | #10B981 |
-
-| danger | #F43F5E |
-
+| background | #0B1220 |
+| sidebar | #101929 |
+| surface | #141F31 |
+| primary | #4F46E5 |
+| secondary | #818CF8 |
+| success | #6EE7B7 |
+| danger | #FDA4AF |
 | warning | #F59E0B |
-
-| text-primary | #F8FAFC |
-
-| text-secondary | #94A3B8 |
-
-| border | #243247 |
-
-
+| text-primary | #F1F5F9 |
+| text-secondary | #A5B4C8 |
+| border | #34445C |
 
 ## Light Theme
 
-
-
 | Token | Value |
-
 |---|---|
 
-| background | #F8FAFC |
-
+| background | #F4F6FA |
 | sidebar | #FFFFFF |
-
 | surface | #FFFFFF |
-
 | primary | #4F46E5 |
-
-| secondary | #0284C7 |
-
+| secondary | #4F46E5 |
 | success | #047857 |
-
 | danger | #BE123C |
-
 | warning | #B45309 |
-
-| text-primary | #0F172A |
-
-| text-secondary | #475569 |
-
-| border | #E2E8F0 |
-
-
+| text-primary | #17243A |
+| text-secondary | #4B5C72 |
+| border | #CDD7E4 |
 
 ## Layout
 
+- Adaptive KPI and chart grids appropriate to available workspace width.
 
+- Sidebar width: 244px.
 
-- Responsive 12-column dashboard grid.
+- Collapsed sidebar width: 76px.
 
-- Sidebar width: 248px.
-
-- Collapsed sidebar width: 72px.
-
-- Header height: 64px.
+- Desktop header minimum height: 70px; navigation becomes a labeled disclosure at 820px and below.
 
 - Card radius: 12px.
 
@@ -126,11 +82,7 @@
 
 - Inter typography with system font fallback.
 
-
-
 ## Interaction Standards
-
-
 
 - Synchronized business filters.
 
@@ -150,11 +102,7 @@
 
 - WCAG AA accessibility target.
 
-
-
 ## Visualization Standards
-
-
 
 - Consistent chart typography and colours.
 
@@ -174,11 +122,7 @@
 
 - Visible result truncation warnings.
 
-
-
 ## AI Analyst Standards
-
-
 
 - Natural-language business questions.
 
@@ -196,11 +140,7 @@
 
 - Explicit uncertainty when necessary.
 
-
-
 ## Engineering Constraints
-
-
 
 - Preserve the existing Vanna AI backend.
 
@@ -216,11 +156,7 @@
 
 - Keep frontend and backend responsibilities separate.
 
-
-
 ## Acceptance Criteria
-
-
 
 - Consistent dark and light themes.
 
@@ -233,3 +169,7 @@
 - Professional chart presentation.
 
 - No regression in existing backend functionality.
+
+## M7 implementation notes
+
+The local PNG brand mark is rendered with live text in the sidebar and login screen and used as the favicon. Theme preferences survive reload when browser storage is available. See m7_ui_acceptance.md for the tested browser scope and outstanding acceptance.

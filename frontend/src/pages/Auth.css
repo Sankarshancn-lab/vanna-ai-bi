@@ -1,7 +1,22 @@
-.workspace.auth-shell { display:grid; grid-template-columns:minmax(0,1fr); min-height:100vh; place-items:center; padding:20px; box-sizing:border-box; }
+/* Local, decorative background: kept outside the authenticated workspace. */
+.workspace.auth-shell {
+  display:grid; grid-template-columns:minmax(0,1fr); min-height:100vh; min-height:100dvh;
+  align-items:center; justify-items:center; padding:64px 20px; box-sizing:border-box;
+  background-color:#0b1426;
+  background-image:url('../assets/metricloom-login-background.webp');
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+@media(max-width:600px) {
+  .workspace.auth-shell { padding:62px 14px 24px; }
+}
+@media(forced-colors:active) {
+  .workspace.auth-shell { background-image:none; }
+}
 .auth-theme { position:absolute; top:18px; right:20px; }
 .auth-theme button { display:grid; place-items:center; }
-.auth-login-card { box-sizing:border-box; width:min(100%,430px); display:grid; gap:20px; padding:30px; border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 14px 45px rgba(0,0,0,.12); }
+.auth-login-card { box-sizing:border-box; width:min(100%,430px); display:grid; gap:20px; padding:30px; border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 18px 64px rgba(0,0,0,.38); }
 .auth-brand { display:flex; align-items:center; justify-content:center; gap:10px; font-size:18px; }
 .auth-brand svg,.auth-lock svg,.identity-card h2 svg { color:var(--accent); }
 .auth-login-heading { text-align:center; display:grid; justify-items:center; gap:8px; }

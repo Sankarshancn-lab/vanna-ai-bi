@@ -1,17 +1,23 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Activity, BarChart3, Bot, Bookmark, ChartNoAxesCombined, Database, ChevronLeft, ChevronRight, LogOut, Moon, Sun, UserRound, Users } from 'lucide-react'
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Activity, Bot, Bookmark, ChartNoAxesCombined, Database, ChevronLeft, ChevronRight, LogOut, Menu, Moon, Sun, X, UserRound, Users } from 'lucide-react'
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { getReadiness } from './api'
 import type { ReadinessResponse } from './api'
 import { useAnalystSession } from './features/analyst/useAnalystSession'
 import { canAnalyze, canManageUsers, errorMessage } from './features/auth/client'
 import type { AuthSession } from './features/auth/client'
 import { useAuth } from './features/auth/useAuth'
+import Brand from './Brand'
+import { nextTheme, readTheme, saveTheme } from './appearance'
+import type { Theme } from './appearance'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
+import PortalFrame from './features/auth/PortalFrame'
+import WorkspaceSelector from './features/auth/WorkspaceSelector'
 import Overview from './pages/LazyOverview'
 import './App.css'
 import './pages/Auth.css'
+import './pages/Portal.css'
 import './pages/Business.css'
 
 const Analyst = lazy(() => import('./pages/Analyst'))
@@ -25,11 +31,20 @@ function Forbidden() {
 }
 
 function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordChanged }: {
-  session: AuthSession; theme: string; toggleTheme: () => void
+  session: AuthSession; theme: Theme; toggleTheme: () => void
   signOut: () => Promise<void>; onPasswordChanged: () => void
 }) {
   const analystSession = useAnalystSession(session.session_id)
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const mainContent = useRef<HTMLDivElement>(null)
+  function closeMobileNav() {
+    if (mobileOpen) {
+      setMobileOpen(false)
+      mainContent.current?.focus()
+    }
+  }
   const [readiness, setReadiness] = useState<ReadinessResponse | null>(null)
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -55,29 +70,40 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
 
   return (
     <div className={`workspace ${collapsed ? 'collapsed' : ''}`} data-theme={theme}>
-      <aside className="sidebar">
-        <div className="brand"><BarChart3 size={28} />{!collapsed && <strong>MetricLoom BI</strong>}</div>
-        <nav>
-          {!changeRequired && <NavLink to="/" end title="Overview" aria-label="Overview"><Activity size={20} />{!collapsed && 'Overview'}</NavLink>}
-          {!changeRequired && <NavLink to="/explorer" title="Business explorer" aria-label="Business explorer"><ChartNoAxesCombined size={20} />{!collapsed && 'Business explorer'}</NavLink>}
-          {!changeRequired && <NavLink to="/reports" title="Saved reports" aria-label="Saved reports"><Bookmark size={20} />{!collapsed && 'Saved reports'}</NavLink>}
-          {!changeRequired && <NavLink to="/dataset" title="Dataset" aria-label="Dataset"><Database size={20} />{!collapsed && 'Dataset'}</NavLink>}
-          {allowedAnalyst && <NavLink to="/analyst" title="AI Analyst" aria-label="AI Analyst"><Bot size={20} />{!collapsed && 'AI Analyst'}</NavLink>}
-          {allowedAdmin && <NavLink to="/admin/users" title="Users" aria-label="Users"><Users size={20} />{!collapsed && 'Users'}</NavLink>}
-          <NavLink to="/profile" title="Profile" aria-label="Profile"><UserRound size={20} />{!collapsed && 'Profile'}</NavLink>
+      <a className="skip-link" href="#workspace-content">Skip to content</a>
+      <aside className="sidebar" onKeyDown={event => {
+        if (event.key === 'Escape' && mobileOpen) {
+          setMobileOpen(false)
+          menuButton.current?.focus()
+        }
+      }}>
+        <div className="sidebar-top">
+          <div className="brand"><Brand /></div>
+          <button type="button" ref={menuButton} className="mobile-menu" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-controls="workspace-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)}>
+            {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+          </button>
+        </div>
+        <nav id="workspace-navigation" aria-label="Main navigation" className={mobileOpen ? 'mobile-open' : ''}>
+          {!changeRequired && <NavLink to="/" end title="Overview" aria-label="Overview" onClick={closeMobileNav}><Activity size={20} /><span>Overview</span></NavLink>}
+          {!changeRequired && <NavLink to="/explorer" title="Business explorer" aria-label="Business explorer" onClick={closeMobileNav}><ChartNoAxesCombined size={20} /><span>Business explorer</span></NavLink>}
+          {!changeRequired && <NavLink to="/reports" title="Saved reports" aria-label="Saved reports" onClick={closeMobileNav}><Bookmark size={20} /><span>Saved reports</span></NavLink>}
+          {!changeRequired && <NavLink to="/dataset" title="Dataset" aria-label="Dataset" onClick={closeMobileNav}><Database size={20} /><span>Dataset</span></NavLink>}
+          {allowedAnalyst && <NavLink to="/analyst" title="AI Analyst" aria-label="AI Analyst" onClick={closeMobileNav}><Bot size={20} /><span>AI Analyst</span></NavLink>}
+          {allowedAdmin && <NavLink to="/admin/users" title="Users" aria-label="Users" onClick={closeMobileNav}><Users size={20} /><span>Users</span></NavLink>}
+          <NavLink to="/profile" title="Profile" aria-label="Profile" onClick={closeMobileNav}><UserRound size={20} /><span>Profile</span></NavLink>
         </nav>
-        <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar" aria-expanded={!collapsed}>{collapsed ? <ChevronRight /> : <ChevronLeft />}</button>
+        <button type="button" className="collapse-button" onClick={() => setCollapsed(value => !value)} aria-label="Toggle sidebar" aria-expanded={!collapsed}>{collapsed ? <ChevronRight size={19} aria-hidden="true" /> : <ChevronLeft size={19} aria-hidden="true" />}<span>Collapse sidebar</span></button>
       </aside>
       <main>
         <header>
-          <span className="muted">Business workspace</span>
+          <span className="workspace-label muted">Business workspace</span>
           <div className="header-actions">
-            <span className={readiness?.status === 'ready' ? 'success' : 'muted'}>{readiness?.status === 'ready' ? 'System online' : 'Readiness not confirmed'}</span>
+            <span className={`system-state ${readiness?.status === 'ready' ? 'success' : 'muted'}`} role="status">{readiness?.status === 'ready' ? 'System online' : 'Readiness not confirmed'}</span>
             <div className="identity-header"><NavLink to="/profile">{session.user.display_name}<small>{session.user.role}</small></NavLink><button type="button" className="identity-logout" disabled={loggingOut} onClick={exit}><LogOut size={16} aria-hidden="true" />{loggingOut ? 'Signing out…' : 'Logout'}</button></div>
-            <button onClick={toggleTheme} aria-label="Switch theme">{theme === 'dark' ? <Sun /> : <Moon />}</button>
+            <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label="Switch theme" title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>{theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}</button>
           </div>
         </header>
-        <div className="content">
+        <div className="content" id="workspace-content" ref={mainContent} tabIndex={-1}>
           {logoutError && <p className="auth-error" role="alert">Sign-out was not confirmed. {logoutError}</p>}
           <Routes>
             <Route path="/profile" element={<Profile session={session} onChanged={onPasswordChanged} />} />
@@ -97,23 +123,32 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
 
 function Application() {
   const auth = useAuth()
-  const [theme, setTheme] = useState(() => localStorage.getItem('si-theme') === 'light' ? 'light' : 'dark')
+  const location = useLocation()
+  const [theme, setTheme] = useState<Theme>(() => {
+    try { return readTheme(window.localStorage) }
+    catch { return 'dark' }
+  })
   function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark'
+    const next = nextTheme(theme)
     setTheme(next)
-    localStorage.setItem('si-theme', next)
+    try { saveTheme(window.localStorage, next) }
+    catch { /* Storage access itself may be blocked by the browser. */ }
   }
   if (auth.state.status === 'checking' || auth.state.status === 'unavailable') {
-    return <div className="workspace auth-shell" data-theme={theme}><main className="auth-login-card">
-      <div className="auth-brand"><BarChart3 size={28} aria-hidden="true" /><strong>MetricLoom BI</strong></div>
-      {auth.state.status === 'checking' ? <p role="status">Checking your session…</p> : <><p className="auth-error" role="alert">{auth.state.message}</p><button type="button" className="primary-button" onClick={() => { void auth.refresh() }}>Retry</button></>}
-    </main></div>
+    return <PortalFrame theme={theme} toggleTheme={toggleTheme}>
+      {auth.state.status === 'checking' ? <div className="portal-loading" role="status"><span>Checking your session…</span><i/><i/></div> : <><p className="portal-error" role="alert">{auth.state.message}</p><button type="button" className="portal-primary" onClick={() => { void auth.refresh() }}>Retry</button></>}
+    </PortalFrame>
   }
   if (auth.state.status === 'anonymous') {
     const message = auth.state.message
-    return <Routes><Route path="/login" element={<Login theme={theme} toggleTheme={toggleTheme} signIn={auth.signIn} message={message} />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
+    return <Routes><Route path="/login" element={<Login theme={theme} toggleTheme={toggleTheme} signIn={auth.signIn} verifyMfa={auth.completeMfa} message={message} />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
   }
   const session = auth.state.session
+  if (location.pathname === '/login') {
+    if (session.user.must_change_password) return <Navigate to="/profile" replace />
+    if (!canAnalyze(session.user)) return <Navigate to="/" replace />
+    return <WorkspaceSelector session={session} theme={theme} toggleTheme={toggleTheme} signOut={auth.signOut} />
+  }
   return <ProtectedWorkspace key={session.session_id} session={session} theme={theme} toggleTheme={toggleTheme}
     signOut={auth.signOut} onPasswordChanged={() => auth.invalidate('Password changed. Sign in with your new password.')} />
 }

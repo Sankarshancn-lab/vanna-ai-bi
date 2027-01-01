@@ -12,10 +12,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from threading import BoundedSemaphore
 
+from api.auth import advanced, invitations
+from api.auth.enterprise import check_password_policy, normalize_email
 from api.auth.security import (
     DUMMY_HASH,
     ROLES,
-    USERNAME,
     AuthError,
     hash_password,
     new_token,
@@ -60,6 +61,7 @@ class User:
     active: bool
     must_change_password: bool
     created_at: int
+    work_email: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,7 @@ def _user(row: sqlite3.Row) -> User:
         bool(row["active"]),
         bool(row["must_change"]),
         row["created_at"],
+        row["work_email"],
     )
 
 
@@ -143,19 +146,34 @@ class AuthStore:
             if not tables:
                 for statement in _SCHEMA:
                     conn.execute(statement)
-            elif tables != {"auth_meta", "users", "sessions", "login_attempts"}:
+            base_tables = {"auth_meta", "users", "sessions", "login_attempts"}
+            if not tables:
+                tables = base_tables
+            if "auth_meta" not in tables:
                 raise AuthError(
                     503,
                     "identity_unavailable",
                     "Identity database format is not recognized.",
                 )
-            elif [row[0] for row in conn.execute("SELECT version FROM auth_meta")] != [
-                1
-            ]:
+            version = [row[0] for row in conn.execute("SELECT version FROM auth_meta")]
+            if version == [1] and tables == base_tables:
+                for statement in advanced.MIGRATION:
+                    conn.execute(statement)
+                conn.execute("UPDATE auth_meta SET version=2")
+                version = [2]
+                tables = base_tables | advanced.TABLES
+            if version == [2] and tables == base_tables | advanced.TABLES:
+                for statement in invitations.MIGRATION:
+                    conn.execute(statement)
+                conn.execute("UPDATE auth_meta SET version=3")
+            elif (
+                version != [3]
+                or tables != base_tables | advanced.TABLES | invitations.TABLES
+            ):
                 raise AuthError(
                     503,
                     "identity_unavailable",
-                    "Identity database version is not supported.",
+                    "Identity database format or version is not supported.",
                 )
         if new and os.name != "nt":
             self.path.chmod(0o600)
@@ -186,7 +204,8 @@ class AuthStore:
         if conn.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
             raise AuthError(409, "username_exists", "That username is already in use.")
         conn.execute(
-            "INSERT INTO users VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO users (id,username,display_name,role,password_hash,"
+            "active,must_change,created_at) VALUES (?,?,?,?,?,?,?,?)",
             (
                 user_id,
                 username,
@@ -217,7 +236,13 @@ class AuthStore:
             return self._insert(conn, username, display_name, "admin", encoded, False)
 
     def create_user(
-        self, actor: str, username: str, name: str, role: str, password: str
+        self,
+        actor: str,
+        username: str,
+        name: str,
+        role: str,
+        password: str,
+        work_email: str | None = None,
     ) -> User:
         username, name, role = (
             validate_username(username),
@@ -227,7 +252,10 @@ class AuthStore:
         encoded = hash_password(password)
         with self.connection(write=True) as conn:
             self._admin(conn, actor)
-            return self._insert(conn, username, name, role, encoded, True)
+            user = self._insert(conn, username, name, role, encoded, True)
+            if work_email:
+                advanced.assign_email(conn, user.id, work_email)
+            return _user(self._find(conn, user.id))
 
     def list_users(self, actor: str) -> list[User]:
         with self.connection() as conn:
@@ -267,6 +295,8 @@ class AuthStore:
                     "UPDATE users SET role=?, active=? WHERE id=?",
                     (role, int(active), user_id),
                 )
+                invitations.revoke_issued(conn, user_id, self.now())
+                advanced.revoke_security(conn, user_id)
                 conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
             return _user(self._find(conn, user_id))
 
@@ -283,6 +313,8 @@ class AuthStore:
                 "UPDATE users SET password_hash=?, must_change=1 WHERE id=?",
                 (encoded, user_id),
             )
+            invitations.revoke_issued(conn, user_id, self.now())
+            advanced.revoke_security(conn, user_id)
             conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
 
     def _reserve_attempt(self, username: str, address: str) -> None:
@@ -324,73 +356,93 @@ class AuthStore:
                     (scope, now),
                 )
 
-    def login(
-        self, username: str, password: str, address: str, previous: str | None = None
+    def issue_session(
+        self, conn: sqlite3.Connection, fresh: sqlite3.Row, previous: str | None
     ) -> tuple[str, Session]:
+        now = self.now()
+        token, csrf, public_id = new_token(), new_token(), str(uuid.uuid4())
+        digest = token_digest(token)
+        assert digest is not None
+        conn.execute(
+            "DELETE FROM sessions WHERE expires_at<=? OR last_seen<=?",
+            (now, now - self.settings.idle_seconds),
+        )
+        old_digest = token_digest(previous)
+        if old_digest:
+            conn.execute("DELETE FROM sessions WHERE token_hash=?", (old_digest,))
+        expires = now + self.settings.absolute_seconds
+        conn.execute(
+            "DELETE FROM sessions WHERE user_id=? AND token_hash NOT IN "
+            "(SELECT token_hash FROM sessions WHERE user_id=? "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 4)",
+            (fresh["id"], fresh["id"]),
+        )
+        conn.execute(
+            "INSERT INTO sessions VALUES (?,?,?,?,?,?,?)",
+            (digest, public_id, fresh["id"], csrf, now, expires, now),
+        )
+        conn.execute(
+            "DELETE FROM login_attempts WHERE scope=?",
+            ("account:" + hashlib.sha256(fresh["username"].encode()).hexdigest(),),
+        )
+        return token, Session(
+            _user(fresh),
+            public_id,
+            digest,
+            csrf,
+            expires,
+            min(expires, now + self.settings.idle_seconds),
+        )
+
+    def login(
+        self,
+        username: str,
+        password: str,
+        address: str,
+        previous: str | None = None,
+        trusted: str | None = None,
+    ) -> tuple[str, Session] | advanced.Challenge:
         normalized = normalize_username(username)
+        is_email = "@" in normalized
+        if is_email:
+            normalized = normalize_email(normalized)
+            check_password_policy(normalized, self.settings)
+        elif self.settings.enterprise_only or self.settings.allowed_domains:
+            raise AuthError(403, "work_email_required", "Use your assigned work email.")
         if not _HASH_SLOTS.acquire(blocking=False):
             raise AuthError(
                 429, "login_busy", "Authentication is busy. Try again shortly.", 2
             )
         try:
-            self._reserve_attempt(normalized, address)
+            # Throttle both aliases against the same immutable account identifier.
             with self.connection() as conn:
-                row = (
-                    conn.execute(
-                        "SELECT * FROM users WHERE username=?", (normalized,)
-                    ).fetchone()
-                    if USERNAME.fullmatch(normalized)
-                    else None
-                )
+                row = conn.execute(
+                    "SELECT * FROM users WHERE work_email=?"
+                    if is_email
+                    else "SELECT * FROM users WHERE username=?",
+                    (normalized,),
+                ).fetchone()
+            self._reserve_attempt(row["username"] if row else normalized, address)
             encoded = row["password_hash"] if row else DUMMY_HASH
             valid = verify_password(password, encoded)
             if not row or not row["active"] or not valid:
                 raise AuthError(
                     401, "invalid_credentials", "Incorrect username or password."
                 )
-            now = self.now()
-            token, csrf, public_id = new_token(), new_token(), str(uuid.uuid4())
-            digest = token_digest(token)
-            assert digest is not None
             with self.connection(write=True) as conn:
                 fresh = self._find(conn, row["id"])
-                if not fresh["active"] or fresh["password_hash"] != encoded:
+                if (
+                    not fresh["active"]
+                    or fresh["password_hash"] != encoded
+                    or (is_email and fresh["work_email"] != normalized)
+                ):
                     raise AuthError(
                         401, "invalid_credentials", "Incorrect username or password."
                     )
-                conn.execute(
-                    "DELETE FROM sessions WHERE expires_at<=? OR last_seen<=?",
-                    (now, now - self.settings.idle_seconds),
-                )
-                old_digest = token_digest(previous)
-                if old_digest:
-                    conn.execute(
-                        "DELETE FROM sessions WHERE token_hash=?", (old_digest,)
-                    )
-                expires = now + self.settings.absolute_seconds
-                # Cap concurrent sessions to five per account, revoking the oldest.
-                conn.execute(
-                    "DELETE FROM sessions WHERE user_id=? AND token_hash NOT IN "
-                    "(SELECT token_hash FROM sessions WHERE user_id=? "
-                    "ORDER BY created_at DESC, rowid DESC LIMIT 4)",
-                    (fresh["id"], fresh["id"]),
-                )
-                conn.execute(
-                    "INSERT INTO sessions VALUES (?,?,?,?,?,?,?)",
-                    (digest, public_id, fresh["id"], csrf, now, expires, now),
-                )
-                conn.execute(
-                    "DELETE FROM login_attempts WHERE scope=?",
-                    ("account:" + hashlib.sha256(normalized.encode()).hexdigest(),),
-                )
-                return token, Session(
-                    _user(fresh),
-                    public_id,
-                    digest,
-                    csrf,
-                    expires,
-                    min(expires, now + self.settings.idle_seconds),
-                )
+                check_password_policy(fresh["work_email"], self.settings)
+                if advanced.needs_challenge(self, conn, fresh["id"], trusted):
+                    return advanced.create_challenge(self, conn, fresh["id"], previous)
+                return self.issue_session(conn, fresh, previous)
         finally:
             _HASH_SLOTS.release()
 
@@ -413,6 +465,10 @@ class AuthStore:
                 or row["expires_at"] <= now
                 or row["last_seen"] + self.settings.idle_seconds <= now
             ):
+                return None
+            try:
+                check_password_policy(row["work_email"], self.settings)
+            except AuthError:
                 return None
             last_seen = row["last_seen"]
             if touch and now - last_seen >= 15:
@@ -469,4 +525,6 @@ class AuthStore:
                 "UPDATE users SET password_hash=?, must_change=0 WHERE id=?",
                 (encoded, session.user.id),
             )
+            invitations.revoke_issued(conn, session.user.id, self.now())
+            advanced.revoke_security(conn, session.user.id)
             conn.execute("DELETE FROM sessions WHERE user_id=?", (session.user.id,))
