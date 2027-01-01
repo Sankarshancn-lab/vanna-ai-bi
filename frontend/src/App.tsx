@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Activity, BarChart3, Bot, ChevronLeft, ChevronRight, LogOut, Moon, Sun, UserRound, Users } from 'lucide-react'
+import { Activity, BarChart3, Bot, Bookmark, ChartNoAxesCombined, Database, ChevronLeft, ChevronRight, LogOut, Moon, Sun, UserRound, Users } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { getReadiness } from './api'
 import type { ReadinessResponse } from './api'
@@ -12,9 +12,13 @@ import Profile from './pages/Profile'
 import Overview from './pages/LazyOverview'
 import './App.css'
 import './pages/Auth.css'
+import './pages/Business.css'
 
 const Analyst = lazy(() => import('./pages/Analyst'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers'))
+const BusinessExplorer = lazy(() => import('./pages/BusinessExplorer'))
+const SavedReports = lazy(() => import('./pages/SavedReports'))
+const Dataset = lazy(() => import('./pages/Dataset'))
 
 function Forbidden() {
   return <section className="identity-card"><h1>Access denied</h1><p>Your role does not permit this area.</p><NavLink to="/">Back to overview</NavLink></section>
@@ -55,6 +59,9 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
         <div className="brand"><BarChart3 size={28} />{!collapsed && <strong>MetricLoom BI</strong>}</div>
         <nav>
           {!changeRequired && <NavLink to="/" end title="Overview" aria-label="Overview"><Activity size={20} />{!collapsed && 'Overview'}</NavLink>}
+          {!changeRequired && <NavLink to="/explorer" title="Business explorer" aria-label="Business explorer"><ChartNoAxesCombined size={20} />{!collapsed && 'Business explorer'}</NavLink>}
+          {!changeRequired && <NavLink to="/reports" title="Saved reports" aria-label="Saved reports"><Bookmark size={20} />{!collapsed && 'Saved reports'}</NavLink>}
+          {!changeRequired && <NavLink to="/dataset" title="Dataset" aria-label="Dataset"><Database size={20} />{!collapsed && 'Dataset'}</NavLink>}
           {allowedAnalyst && <NavLink to="/analyst" title="AI Analyst" aria-label="AI Analyst"><Bot size={20} />{!collapsed && 'AI Analyst'}</NavLink>}
           {allowedAdmin && <NavLink to="/admin/users" title="Users" aria-label="Users"><Users size={20} />{!collapsed && 'Users'}</NavLink>}
           <NavLink to="/profile" title="Profile" aria-label="Profile"><UserRound size={20} />{!collapsed && 'Profile'}</NavLink>
@@ -75,6 +82,9 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
           <Routes>
             <Route path="/profile" element={<Profile session={session} onChanged={onPasswordChanged} />} />
             <Route path="/" element={changeRequired ? <Navigate to="/profile" replace /> : <Overview />} />
+            <Route path="/explorer" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading Explorer…</div>}><BusinessExplorer /></Suspense>} />
+            <Route path="/reports" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading reports…</div>}><SavedReports /></Suspense>} />
+            <Route path="/dataset" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading dataset…</div>}><Dataset /></Suspense>} />
             <Route path="/analyst" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAnalyst ? <Suspense fallback={<div className="panel" role="status">Loading Analyst…</div>}><Analyst session={analystSession} /></Suspense> : <Forbidden />} />
             <Route path="/admin/users" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAdmin ? <Suspense fallback={<div className="panel" role="status">Loading users…</div>}><AdminUsers currentUser={session.user} /></Suspense> : <Forbidden />} />
             <Route path="*" element={<Navigate to={changeRequired ? '/profile' : '/'} replace />} />

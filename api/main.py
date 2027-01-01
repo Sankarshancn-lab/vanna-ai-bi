@@ -14,8 +14,11 @@ from api.auth.routes import (
 )
 from api.auth.routes import router as auth_router
 from api.auth.security import AuthError
+from api.dataset import router as dataset_router
+from api.explorer import router as explorer_router
 from api.overview import router as overview_router
 from api.readiness import get_dependency_checks
+from api.reports import router as reports_router
 from api.schemas import HealthResponse, ReadinessResponse
 from config.settings import APP_NAME, APP_VERSION
 
@@ -90,7 +93,7 @@ async def handle_validation_error(request: Request, error: RequestValidationErro
 async def no_store_private_data(request: Request, call_next):
     response = await call_next(request)
     if request.url.path.startswith(
-        ("/api/v1/auth/", "/api/v1/analyst/", "/api/v1/analytics/")
+        ("/api/v1/auth/", "/api/v1/analyst/", "/api/v1/analytics/", "/api/v1/reports")
     ):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -99,3 +102,7 @@ async def no_store_private_data(request: Request, call_next):
 app.include_router(auth_router)
 app.include_router(analyst_router, dependencies=[Depends(require_analyst_query)])
 app.include_router(overview_router, dependencies=[Depends(require_workspace_user)])
+
+app.include_router(explorer_router, dependencies=[Depends(require_workspace_user)])
+app.include_router(dataset_router, dependencies=[Depends(require_workspace_user)])
+app.include_router(reports_router)

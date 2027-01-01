@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { Line, LineChart, ResponsiveContainer } from 'recharts'
 import {
   AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, DollarSign, Download, Link2,
-  Filter, Percent, Receipt, RefreshCw, ShoppingBag, Users, Wallet, WifiOff, X,
+  Filter, Percent, Printer, Receipt, RefreshCw, ShoppingBag, Users, Wallet, WifiOff, X,
 } from 'lucide-react'
 import {
   displayDate, initialSelection, money, monthLabel, number, presetRange, yearPair,
@@ -14,6 +14,8 @@ import type { Dimension, Filters, KpiKey, Options, Selection } from '../features
 import { useOverviewData } from '../features/overview/useOverviewData'
 import { parseSelection, selectionSearch } from '../features/overview/urlState'
 import { dashboardCsv, downloadCsv } from '../features/overview/tableExport'
+import SaveReport from '../features/business/SaveReport'
+import PrintOverview from '../features/business/PrintOverview'
 import OverviewCharts from '../features/overview/OverviewCharts'
 import './Overview.css'
 
@@ -158,11 +160,14 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
             <RefreshCw size={16} className={loading ? 'rotating' : undefined} /> Refresh
           </button>
           <button type="button" className="refresh-button" onClick={shareLink}><Link2 size={16} aria-hidden="true" /> Copy link</button>
+          <SaveReport key={routeKey} definition={{kind: 'overview', selection}} disabled={!snapshot || loading || Boolean(error)} />
+          <button type="button" className="refresh-button" disabled={!snapshot || loading || Boolean(error)} onClick={() => window.print()}><Printer size={16} /> Print report</button>
           <button type="button" className="refresh-button" title="Export the fully filtered dashboard data" disabled={!snapshot || loading || Boolean(error)} onClick={exportDashboard}>
             <Download size={16} aria-hidden="true" /> Export CSV
           </button>
         </div>
       </div>
+      {snapshot && !loading && !error && <PrintOverview snapshot={snapshot} />}
       {share && <div className="share-feedback" role="status">
         <span>{share.message} Links restore filters on an accessible MetricLoom BI instance.</span>
         {share.fallback && <input aria-label="Dashboard share link" readOnly value={share.fallback} onFocus={event => event.currentTarget.select()} />}

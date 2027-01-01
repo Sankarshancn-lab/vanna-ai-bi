@@ -133,6 +133,12 @@ def require_workspace_user(request: Request, store: Store) -> Session:
     return _workspace(_session(request, store, touch=True))
 
 
+def require_workspace_mutation(request: Request, store: Store) -> Session:
+    session = _workspace(_session(request, store, touch=False))
+    _csrf(request, store, session)
+    return _workspace(_session(request, store, touch=True))
+
+
 def require_analyst_query(request: Request, store: Store) -> Session:
     session = _session(request, store, touch=False)
     _workspace(session)
