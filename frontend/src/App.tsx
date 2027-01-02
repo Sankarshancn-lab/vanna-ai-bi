@@ -8,6 +8,8 @@ import { canAnalyze, canManageUsers, errorMessage } from './features/auth/client
 import type { AuthSession } from './features/auth/client'
 import { useAuth } from './features/auth/useAuth'
 import Brand from './Brand'
+import DatasetSelector from './features/business/DatasetSelector'
+import { datasetFromSearch, datasetSearch } from './features/business/datasetScope'
 import { nextTheme, readTheme, saveTheme } from './appearance'
 import type { Theme } from './appearance'
 import Login from './pages/Login'
@@ -34,6 +36,9 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
   session: AuthSession; theme: Theme; toggleTheme: () => void
   signOut: () => Promise<void>; onPasswordChanged: () => void
 }) {
+  const location = useLocation()
+  let scope = ''
+  try { scope = datasetSearch(datasetFromSearch(location.search)) } catch { /* invalid links require explicit reset */ }
   const analystSession = useAnalystSession(session.session_id)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -84,13 +89,13 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
           </button>
         </div>
         <nav id="workspace-navigation" aria-label="Main navigation" className={mobileOpen ? 'mobile-open' : ''}>
-          {!changeRequired && <NavLink to="/" end title="Overview" aria-label="Overview" onClick={closeMobileNav}><Activity size={20} /><span>Overview</span></NavLink>}
-          {!changeRequired && <NavLink to="/explorer" title="Business explorer" aria-label="Business explorer" onClick={closeMobileNav}><ChartNoAxesCombined size={20} /><span>Business explorer</span></NavLink>}
-          {!changeRequired && <NavLink to="/reports" title="Saved reports" aria-label="Saved reports" onClick={closeMobileNav}><Bookmark size={20} /><span>Saved reports</span></NavLink>}
-          {!changeRequired && <NavLink to="/dataset" title="Dataset" aria-label="Dataset" onClick={closeMobileNav}><Database size={20} /><span>Dataset</span></NavLink>}
-          {allowedAnalyst && <NavLink to="/analyst" title="AI Analyst" aria-label="AI Analyst" onClick={closeMobileNav}><Bot size={20} /><span>AI Analyst</span></NavLink>}
-          {allowedAdmin && <NavLink to="/admin/users" title="Users" aria-label="Users" onClick={closeMobileNav}><Users size={20} /><span>Users</span></NavLink>}
-          <NavLink to="/profile" title="Profile" aria-label="Profile" onClick={closeMobileNav}><UserRound size={20} /><span>Profile</span></NavLink>
+          {!changeRequired && <NavLink to={'/'+scope} end title="Overview" aria-label="Overview" onClick={closeMobileNav}><Activity size={20} /><span>Overview</span></NavLink>}
+          {!changeRequired && <NavLink to={'/explorer'+scope} title="Business explorer" aria-label="Business explorer" onClick={closeMobileNav}><ChartNoAxesCombined size={20} /><span>Business explorer</span></NavLink>}
+          {!changeRequired && <NavLink to={'/reports'+scope} title="Saved reports" aria-label="Saved reports" onClick={closeMobileNav}><Bookmark size={20} /><span>Saved reports</span></NavLink>}
+          {!changeRequired && <NavLink to={'/dataset'+scope} title="Dataset" aria-label="Dataset" onClick={closeMobileNav}><Database size={20} /><span>Dataset</span></NavLink>}
+          {allowedAnalyst && <NavLink to={'/analyst'+scope} title="AI Analyst" aria-label="AI Analyst" onClick={closeMobileNav}><Bot size={20} /><span>AI Analyst</span></NavLink>}
+          {allowedAdmin && <NavLink to={'/admin/users'+scope} title="Users" aria-label="Users" onClick={closeMobileNav}><Users size={20} /><span>Users</span></NavLink>}
+          <NavLink to={'/profile'+scope} title="Profile" aria-label="Profile" onClick={closeMobileNav}><UserRound size={20} /><span>Profile</span></NavLink>
         </nav>
         <button type="button" className="collapse-button" onClick={() => setCollapsed(value => !value)} aria-label="Toggle sidebar" aria-expanded={!collapsed}>{collapsed ? <ChevronRight size={19} aria-hidden="true" /> : <ChevronLeft size={19} aria-hidden="true" />}<span>Collapse sidebar</span></button>
       </aside>
@@ -99,12 +104,13 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
           <span className="workspace-label muted">Business workspace</span>
           <div className="header-actions">
             <span className={`system-state ${readiness?.status === 'ready' ? 'success' : 'muted'}`} role="status">{readiness?.status === 'ready' ? 'System online' : 'Readiness not confirmed'}</span>
-            <div className="identity-header"><NavLink to="/profile">{session.user.display_name}<small>{session.user.role}</small></NavLink><button type="button" className="identity-logout" disabled={loggingOut} onClick={exit}><LogOut size={16} aria-hidden="true" />{loggingOut ? 'Signing out…' : 'Logout'}</button></div>
+            <div className="identity-header"><NavLink to={'/profile'+scope}>{session.user.display_name}<small>{session.user.role}</small></NavLink><button type="button" className="identity-logout" disabled={loggingOut} onClick={exit}><LogOut size={16} aria-hidden="true" />{loggingOut ? 'Signing out…' : 'Logout'}</button></div>
             <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label="Switch theme" title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>{theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}</button>
           </div>
         </header>
         <div className="content" id="workspace-content" ref={mainContent} tabIndex={-1}>
           {logoutError && <p className="auth-error" role="alert">Sign-out was not confirmed. {logoutError}</p>}
+          {!changeRequired && <DatasetSelector />}
           <Routes>
             <Route path="/profile" element={<Profile session={session} onChanged={onPasswordChanged} />} />
             <Route path="/" element={changeRequired ? <Navigate to="/profile" replace /> : <Overview />} />

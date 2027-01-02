@@ -3,9 +3,11 @@
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from api.auth.routes import Store
+from api.dataset_scope import DATASET_PATTERN, imported_connection
 from api.overview import FilterOptions, KPIs, read_kpis
 from src.database_manager import readonly_connection
 
@@ -40,6 +42,7 @@ Module = Literal[
 
 class Scope(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    dataset_id: str = Field(default="superstore", pattern=DATASET_PATTERN)
     start_date: date | None = None
     end_date: date | None = None
     region: str = Field(default="", max_length=100)
@@ -248,11 +251,19 @@ def calculate_explorer(connection: Any, query: ExplorerQuery) -> ExplorerRespons
 
 
 @router.get("/explorer", response_model=ExplorerResponse)
-def explorer(query: Annotated[ExplorerQuery, Query()]) -> ExplorerResponse:
+def explorer(
+    request: Request, store: Store, query: Annotated[ExplorerQuery, Query()]
+) -> ExplorerResponse:
+    if len(request.query_params.getlist("dataset_id")) > 1:
+        raise HTTPException(422, "Duplicate dataset selection.")
     try:
-        with readonly_connection() as connection:
+        context = (readonly_connection() if query.dataset_id == "superstore"
+                   else imported_connection(store.path, query.dataset_id))
+        with context as connection:
             connection.execute("BEGIN")
             return calculate_explorer(connection, query)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=503, detail="Business explorer is currently unavailable."

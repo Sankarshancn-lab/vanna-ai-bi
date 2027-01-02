@@ -8,7 +8,7 @@ export default function PrintOverview({ snapshot }: { snapshot: Snapshot }) {
     <h1>MetricLoom BI — Executive overview</h1>
     <p>{displayDate(effective.start_date || data.options.first_date)} – {displayDate(effective.end_date || data.options.last_date)}</p>
     <p>Region: {effective.region || 'All'} · Category: {effective.category || 'All'} · Segment: {effective.segment || 'All'}</p>
-    <p>Currency USD · Recorded Superstore data · Printed {new Date().toLocaleString()}</p>
+    <p>Currency USD · Dataset: {effective.dataset_id ?? 'superstore'} · Printed {new Date().toLocaleString()}</p>
     <h2>Key performance indicators</h2>
     <table><tbody>{[
       ['Revenue', money(kpis.revenue)], ['Profit', money(kpis.profit)], ['Margin', kpis.margin === null ? '—' : kpis.margin.toFixed(2)+'%'],

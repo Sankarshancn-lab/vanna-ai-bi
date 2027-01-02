@@ -43,7 +43,7 @@ export default function Overview() {
       </section>
     )
   }
-  return <OverviewDashboard selection={parsed.selection} routeKey={location.key}
+  return <OverviewDashboard key={parsed.selection.filters.dataset_id ?? 'superstore'} selection={parsed.selection} routeKey={location.key}
     onCommit={next => navigate({ pathname: location.pathname, search: selectionSearch(next), hash: location.hash })} />
 }
 
@@ -72,6 +72,7 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
   }, [])
 
   function commit(next: Selection) {
+    next = { ...next, filters: { ...next.filters, dataset_id: selection.filters.dataset_id } }
     if (selectionSearch(next) === selectionSearch(selection)) setRevision(value => value + 1)
     else onCommit(next)
   }

@@ -1,3 +1,4 @@
+import { datasetFromSearch, checkedDatasetId, ORIGINAL_ID } from './datasetScope.ts'
 import { defaults, parseOverview } from '../overview/analytics.ts'
 import type { Filters, KPIs, Options, Selection } from '../overview/types'
 import { parseSelection, selectionSearch } from '../overview/urlState.ts'
@@ -31,7 +32,7 @@ export const modules: Record<Module, { label: string; dimension: Dimension; metr
 export function moduleQuery(module: Module, filters: Filters = defaults): ExplorerQuery {
   const { dimension, metric, direction } = modules[module]
   const { start_date, end_date, region, category, segment } = filters
-  return { start_date, end_date, region, category, segment, module, dimension, metric, direction, limit: 20, loss_only: false }
+  return { ...(filters.dataset_id ? { dataset_id: filters.dataset_id } : {}), start_date, end_date, region, category, segment, module, dimension, metric, direction, limit: 20, loss_only: false }
 }
 
 const record = (value: unknown): Record<string, unknown> => {
@@ -43,13 +44,13 @@ const count = (value: unknown): value is number => Number.isSafeInteger(value) &
 const nullable = (value: unknown) => value === null || finite(value)
 const own = (object: object, key: unknown): key is string => typeof key === 'string' && Object.hasOwn(object, key)
 const filterKeys = ['start_date', 'end_date', 'region', 'category', 'segment'] as const
-const queryKeys = [...filterKeys, 'module', 'dimension', 'metric', 'direction', 'limit', 'loss_only']
+const queryKeys = [...filterKeys, 'dataset_id', 'module', 'dimension', 'metric', 'direction', 'limit', 'loss_only']
 
 export function explorerSearch(query: ExplorerQuery): string {
   const params = new URLSearchParams()
   for (const key of queryKeys) {
     const value = query[key as keyof ExplorerQuery]
-    if (value !== '') params.set(key, String(value))
+    if (value !== '' && value !== undefined && !(key === 'dataset_id' && value === ORIGINAL_ID)) params.set(key, String(value))
   }
   return '?' + params.toString()
 }
@@ -59,6 +60,7 @@ export function parseExplorerSearch(search: string): ExplorerQuery {
   for (const key of params.keys()) {
     if (!queryKeys.includes(key) || params.getAll(key).length !== 1) throw new Error('Invalid or duplicate Explorer filter.')
   }
+  const datasetId = datasetFromSearch(search)
   const module = params.get('module') ?? 'sales'
   if (!own(modules, module)) throw new Error('Unknown business module.')
   const base = moduleQuery(module as Module)
@@ -75,7 +77,7 @@ export function parseExplorerSearch(search: string): ExplorerQuery {
   if (!own(dimensions, dimension) || !own(metrics, metric) || (direction !== 'asc' && direction !== 'desc') ||
       !/^\d{1,3}$/.test(rawLimit) || !Number.isInteger(limit) || limit < 5 || limit > 100 ||
       !['true', 'false'].includes(lossOnly)) throw new Error('Invalid Explorer settings.')
-  return { ...selection.selection.filters, module: module as Module, dimension: dimension as Dimension,
+  return { ...selection.selection.filters, ...(datasetId !== ORIGINAL_ID ? { dataset_id: datasetId } : {}), module: module as Module, dimension: dimension as Dimension,
     metric: metric as Metric, direction, limit, loss_only: lossOnly === 'true' }
 }
 
@@ -87,6 +89,7 @@ function wireFilters(value: Record<string, unknown>): Filters {
     else if (typeof item === 'string') filters[key] = item
     else throw new Error('Invalid stored business filter.')
   }
+  if (value.dataset_id !== undefined && value.dataset_id !== ORIGINAL_ID) filters.dataset_id = checkedDatasetId(value.dataset_id)
   return filters
 }
 
@@ -148,9 +151,9 @@ export function explorerCsv(result: ExplorerResult): string {
     ['module', 'group_by', 'rank_metric', 'direction', 'limit', 'loss_only', 'start_date', 'end_date',
       'region', 'category', 'segment', 'all_groups', 'matched_groups', 'returned_groups',
       'rank', 'group_key', 'label', 'revenue_usd', 'profit_usd', 'margin_pct', 'orders', 'customers',
-      'units', 'order_lines', 'loss_lines', 'negative_profit_usd', 'avg_shipping_days', 'avg_discount_pct', 'revenue_share_pct'],
+      'units', 'order_lines', 'loss_lines', 'negative_profit_usd', 'avg_shipping_days', 'avg_discount_pct', 'revenue_share_pct', 'dataset_id'],
     ...result.rows.map((row, i) => [...context, i + 1, row.key, row.label, row.revenue, row.profit, row.margin,
-      row.orders, row.customers, row.quantity, row.lines, row.loss_lines, row.negative_profit, row.ship_days, row.discount, row.revenue_share]),
+      row.orders, row.customers, row.quantity, row.lines, row.loss_lines, row.negative_profit, row.ship_days, row.discount, row.revenue_share, query.dataset_id ?? ORIGINAL_ID]),
   ])
 }
 

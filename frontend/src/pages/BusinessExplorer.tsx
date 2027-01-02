@@ -47,7 +47,7 @@ export default function BusinessExplorer() {
   }, [location.search])
   if (!parsed.query) return <section className="business-page"><h1>Business explorer</h1><p role="alert" className="auth-error">{parsed.error}</p>
     <button type="button" onClick={() => navigate('/explorer', { replace: true })}>Reset link</button></section>
-  return <ExplorerView query={parsed.query} routeKey={location.key} commit={next => navigate('/explorer' + explorerSearch(next))} />
+  return <ExplorerView key={parsed.query.dataset_id ?? 'superstore'} query={parsed.query} routeKey={location.key} commit={next => navigate('/explorer' + explorerSearch({...next, dataset_id: parsed.query?.dataset_id}))} />
 }
 
 function ExplorerView({ query, routeKey, commit }: { query: ExplorerQuery; routeKey: string; commit: (q: ExplorerQuery) => void }) {
@@ -68,7 +68,7 @@ function ExplorerView({ query, routeKey, commit }: { query: ExplorerQuery; route
   }, [query, key])
   const options = loaded.data?.options
   return <section className="business-page explorer-page">
-    <div className="business-heading"><div><h1>Business explorer</h1><p>Curated, read-only SQL analysis of recorded Superstore performance.</p></div>
+    <div className="business-heading"><div><h1>Business explorer</h1><p>Curated, read-only SQL analysis of the selected dataset.</p></div>
       <div className="business-actions">
         <button type="button" className="business-button" disabled={!ready} onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /> Refresh</button>
         <ReportActions>

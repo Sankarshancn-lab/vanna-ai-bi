@@ -3,9 +3,11 @@
 from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from api.auth.routes import Store
+from api.dataset_scope import DATASET_PATTERN, imported_connection
 from src.database_manager import readonly_connection
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["Analytics"])
@@ -49,6 +51,7 @@ class Comparison(BaseModel):
 
 
 class OverviewResponse(BaseModel):
+    dataset_id: str = "superstore"
     kpis: KPIs
     monthly: list[Point]
     regions: list[Point]
@@ -243,6 +246,9 @@ def calculate_overview(
 
 @router.get("/overview", response_model=OverviewResponse)
 def overview(
+    request: Request,
+    store: Store,
+    dataset_id: Annotated[str, Query(pattern=DATASET_PATTERN)] = "superstore",
     start_date: date | None = None,
     end_date: date | None = None,
     region: Annotated[str | None, Query(max_length=100)] = None,
@@ -255,12 +261,19 @@ def overview(
             status_code=422,
             detail="Start date must be on or before end date.",
         )
+    if len(request.query_params.getlist("dataset_id")) > 1:
+        raise HTTPException(422, "Duplicate dataset selection.")
     try:
-        with readonly_connection() as connection:
+        context = (readonly_connection() if dataset_id == "superstore"
+                   else imported_connection(store.path, dataset_id))
+        with context as connection:
             connection.execute("BEGIN")
-            return calculate_overview(
+            result = calculate_overview(
                 connection, start_date, end_date, region, category, segment
             )
+            return result.model_copy(update={"dataset_id": dataset_id})
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=503,

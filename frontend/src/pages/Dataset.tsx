@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { datasetFromSearch, datasetSearch } from '../features/business/datasetScope'
 import { RefreshCw } from 'lucide-react'
 import { listDatasets, loadDatasetPreview, ORIGINAL_DATASET_ID } from '../features/business/client'
 import DatasetImportWizard from '../features/business/DatasetImportWizard'
@@ -8,7 +10,8 @@ import type { DatasetInfo } from '../features/business/model'
 import './Business.css'
 
 export default function Dataset({isAdmin}: {isAdmin:boolean}) {
-  const [selected,setSelected]=useState(ORIGINAL_DATASET_ID)
+  const location = useLocation()
+  const [selected,setSelected]=useState(() => { try { return datasetFromSearch(location.search) } catch { return ORIGINAL_DATASET_ID } })
   const [entries,setEntries]=useState<DatasetEntry[]>([])
   const [catalogError,setCatalogError]=useState('')
   const [catalogRevision,setCatalogRevision]=useState(0)
@@ -34,11 +37,12 @@ export default function Dataset({isAdmin}: {isAdmin:boolean}) {
   const ready=state.revision===revision&&state.id===selected, data=ready?state.data:null
   return <section className="business-page"><div className="business-heading"><div><h1>Dataset library</h1><p>Import retail CSV or Excel files, map columns and inspect data quality.</p></div><button type="button" disabled={!ready} onClick={()=>{setRevision(v=>v+1);setCatalogRevision(v=>v+1)}}><RefreshCw size={16}/> Refresh</button></div>
     <div className="business-panel dataset-library">
-      <div><h2>Dataset preview only</h2><p className="business-notice">Imports are stored separately. Dashboards, AI Analyst and saved reports still use Original Superstore until dataset switching is enabled.</p></div>
+      <div><h2>Preview or activate dataset</h2><p className="business-notice">Inspect a dataset, then open its dashboard. AI Analyst remains on Original Superstore until dataset-aware AI is enabled.</p></div>
       <label>Preview dataset<select value={selected} onChange={event=>setSelected(event.target.value)}>
         {entries.length===0&&<option value={ORIGINAL_DATASET_ID}>Original Superstore</option>}
-        {entries.map(item=><option key={item.id} value={item.id}>{item.name}{item.original?' (active)':` · ${number(item.rows??0)} lines`}</option>)}
+        {entries.map(item=><option key={item.id} value={item.id}>{item.name}{item.original?' (original)':` · ${number(item.rows??0)} lines`}</option>)}
       </select></label>
+      {data && <Link className="business-link-button" to={'/' + datasetSearch(selected)}>Open dataset dashboard</Link>}
       {catalogError&&<p role="alert" className="auth-error">{catalogError}</p>}
     </div>
     {isAdmin&&<DatasetImportWizard onImported={imported} enabled={entries.some(item=>item.original)}/>}

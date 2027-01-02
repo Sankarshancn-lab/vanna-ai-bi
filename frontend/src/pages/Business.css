@@ -140,3 +140,10 @@
 .dataset-mapping button[type=submit] { justify-self:start; }
 @media(max-width:950px) { .dataset-map-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .dataset-map-grid { grid-template-columns:minmax(0,1fr); } }
+
+.active-dataset{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.active-dataset label{display:flex;gap:12px;align-items:center;font-size:.85rem;font-weight:600;min-width:0}
+.active-dataset select{max-width:min(360px,60vw);min-width:120px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)}
+.active-dataset small{color:var(--muted)}
+@media(max-width:600px){.active-dataset label{align-items:flex-start;flex-direction:column;width:100%;gap:6px}.active-dataset select{max-width:100%;width:100%}}
+@media print{.active-dataset{display:none!important}}

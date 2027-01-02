@@ -1,3 +1,4 @@
+import { datasetFromSearch, ORIGINAL_ID } from '../business/datasetScope.ts'
 import { effectiveFilters } from './analytics.ts'
 import type { Filters, Selection } from './types'
 
@@ -16,6 +17,7 @@ export function selectionSearch(selection: Selection): string {
   for (const key of filterKeys) {
     if (selection.filters[key]) params.set(key, selection.filters[key])
   }
+  if (selection.filters.dataset_id && selection.filters.dataset_id !== ORIGINAL_ID) params.set('dataset_id', selection.filters.dataset_id)
   if (selection.month) params.set('month', selection.month)
   if (selection.yearCompare) params.set('compare', '2017-2016')
   const query = params.toString()
@@ -29,6 +31,8 @@ export function parseSelection(search: string): Parsed {
   const fail = (error: string): Parsed => ({ selection: null, error })
   if (known.some(key => params.getAll(key).length > 1)) return fail('The link contains duplicate filters.')
   const filters = Object.fromEntries(filterKeys.map(key => [key, params.get(key) ?? ''])) as Filters
+  try { const id = datasetFromSearch(search); if (id !== ORIGINAL_ID) filters.dataset_id = id }
+  catch { return fail('The link contains an invalid or duplicate dataset selection.') }
   for (const key of ['start_date', 'end_date'] as const) {
     if (filters[key] && !isoDate(filters[key])) return fail('The link contains an invalid date.')
   }

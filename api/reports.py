@@ -18,6 +18,7 @@ from api.auth.routes import Store, require_workspace_mutation, require_workspace
 from api.auth.security import AuthError
 from api.auth.store import Session
 from api.explorer import ExplorerQuery, Scope
+from api.dataset_scope import ensure_dataset
 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports"])
 MAX_REPORTS = 100
@@ -92,6 +93,7 @@ class SavedReport(BaseModel):
 
 class ReportStore:
     def __init__(self, identity_path: Path):
+        self.identity_path = identity_path
         self.path = identity_path.with_name(identity_path.stem + ".reports.sqlite3")
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if self.path.is_symlink() or self.path.resolve() == identity_path.resolve():
@@ -178,6 +180,7 @@ class ReportStore:
             ]
 
     def create(self, owner: str, payload: CreateReport) -> SavedReport:
+        ensure_dataset(self.identity_path, payload.definition.query.dataset_id)
         report_id = str(uuid.uuid4())
         timestamp = int(time.time())
         with self.connection(write=True) as conn:
