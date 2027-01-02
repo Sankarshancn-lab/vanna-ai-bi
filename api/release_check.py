@@ -97,6 +97,15 @@ def smoke_checks(base: str) -> list[tuple[str, bool]]:
         ("anonymous audit denied", "/api/v1/auth/audit", 401, None, None),
         ("anonymous dashboard denied", "/api/v1/analytics/overview", 401, None, None),
         ("anonymous reports denied", "/api/v1/reports", 401, None, None),
+        ("anonymous explorer denied", "/api/v1/analytics/explorer", 401, None, None),
+        ("anonymous predictive denied", "/api/v1/analytics/predictive", 401, None, None),
+        ("anonymous dataset metadata denied", "/api/v1/analytics/dataset", 401, None, None),
+        ("anonymous dataset catalog denied", "/api/v1/analytics/datasets", 401, None, None),
+        (
+            "anonymous dataset preview denied",
+            "/api/v1/analytics/datasets/00000000-0000-4000-8000-000000000001",
+            401, None, None,
+        ),
     ]
     for label, path, status, key, value in checks:
         try:

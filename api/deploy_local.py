@@ -112,6 +112,57 @@ def _snapshot(source: Path, target: Path) -> None:
         target.chmod(0o600)
 
 
+def _snapshot_dataset_library(source_identity: Path, target_identity: Path) -> None:
+    """Copy only validated published datasets during a fresh preparation.
+
+    Dataset UUIDs are preserved so copied report definitions remain valid.
+    The caller stages the entire deployment in a temporary directory.
+    Existing deployments are deliberately not synchronized by refresh.
+    """
+    from api.dataset_library import (
+        MAX_DATASETS,
+        MAX_ROWS,
+        dataset_files,
+        library_root,
+        read_entry,
+    )
+    from api.dataset import inspect_dataset
+
+    source = library_root(source_identity)
+    if getattr(source, "is_junction", lambda: False)():
+        raise ValueError("Linked dataset library is not supported.")
+    files = dataset_files(source)
+    if len(files) > MAX_DATASETS:
+        raise ValueError("Dataset library exceeds the supported capacity.")
+    if not files:
+        return
+    destination = library_root(target_identity)
+    destination.mkdir(mode=0o700, exist_ok=False)
+    for path in files:
+        _regular_file(path)
+        # Snapshot from SQLite, rather than copying potentially stale WAL bytes.
+        target = destination / path.name
+        _snapshot(path, target)
+        entry = read_entry(target)
+        with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            conn.execute("PRAGMA query_only = ON")
+            conn.execute("PRAGMA trusted_schema = OFF")
+            data = inspect_dataset(conn)
+            metadata_count = conn.execute("SELECT COUNT(*) FROM dataset_metadata").fetchone()[0]
+        if (
+            metadata_count != 1
+            or data.rows != entry.rows
+            or data.first_date != entry.first_date
+            or data.last_date != entry.last_date
+            or not 1 <= data.rows <= MAX_ROWS
+            or not 1 <= len(entry.name.strip()) <= 80
+            or not entry.name.isprintable()
+            or any((data.null_rows, data.duplicate_row_ids, data.invalid_ship_dates,
+                    data.invalid_quantity, data.invalid_discount))
+        ):
+            raise ValueError("Dataset snapshot failed metadata or quality validation.")
+
+
 def _snapshot_identity(settings, target: Path) -> None:
     if settings.secure_cookie:
         raise ValueError("This local HTTP deployment cannot downgrade an HTTPS policy.")
@@ -155,6 +206,7 @@ def _snapshot_identity(settings, target: Path) -> None:
         )
         if original.exists():
             _snapshot(original, target / f"auth.{suffix}.sqlite3")
+    _snapshot_dataset_library(settings.database, identity)
 
 
 def _safe_literal(value):
@@ -442,7 +494,9 @@ def _check() -> int:
 
     checks = smoke_checks(URL)
     opener = build_opener(ProxyHandler({}), NoRedirect())
-    for path in ("/", "/login", "/reports"):
+    from api.deployment_app import SPA_ROUTES
+
+    for path in SPA_ROUTES:
         try:
             with opener.open(Request(URL + path), timeout=10) as response:
                 body = response.read(100_000)
@@ -450,6 +504,9 @@ def _check() -> int:
                     response.status == 200
                     and "text/html" in response.headers.get("Content-Type", "")
                     and b"/assets/" in body
+                    and response.headers.get("X-Content-Type-Options") == "nosniff"
+                    and response.headers.get("X-Frame-Options") == "DENY"
+                    and response.headers.get("Cache-Control") == "no-cache"
                 )
         except (URLError, OSError, ValueError):
             passed = False

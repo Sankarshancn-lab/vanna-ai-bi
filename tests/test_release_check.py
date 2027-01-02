@@ -40,11 +40,16 @@ def test_smoke_reports_actual_failures(monkeypatch):
 
     monkeypatch.setattr(release_check, "probe", probe)
     results = dict(release_check.smoke_checks(release_check.BACKEND))
-    assert len(results) == 7
+    assert len(results) == 12
     assert results["health"]
     assert not results["readiness"]
     assert not results["anonymous audit denied"]
     assert results["anonymous reports denied"]
+    assert results["anonymous explorer denied"]
+    assert results["anonymous predictive denied"]
+    assert results["anonymous dataset metadata denied"]
+    assert results["anonymous dataset catalog denied"]
+    assert results["anonymous dataset preview denied"]
 
 
 def test_smoke_refuses_missing_privacy_headers(monkeypatch):

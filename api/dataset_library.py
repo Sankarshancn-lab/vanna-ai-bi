@@ -104,8 +104,13 @@ def safe_path(root: Path, identifier: str) -> Path:
 
 def read_database(path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-    connection.execute("PRAGMA query_only = ON")
-    return connection
+    try:
+        connection.execute("PRAGMA query_only = ON")
+        connection.execute("PRAGMA trusted_schema = OFF")
+        return connection
+    except BaseException:
+        connection.close()
+        raise
 
 
 def read_entry(path: Path) -> DatasetEntry:

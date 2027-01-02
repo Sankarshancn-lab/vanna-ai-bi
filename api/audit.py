@@ -37,6 +37,7 @@ ACTIONS = {
     ("DELETE", "/api/v1/reports/{report_id}"): "report.delete",
     ("GET", "/api/v1/analytics/overview"): "analytics.overview",
     ("GET", "/api/v1/analytics/explorer"): "analytics.explorer",
+    ("GET", "/api/v1/analytics/predictive"): "analytics.predictive",
     ("GET", "/api/v1/analytics/dataset"): "analytics.dataset",
     ("GET", "/api/v1/analytics/datasets"): "analytics.dataset_library",
     ("GET", "/api/v1/analytics/datasets/{dataset_id}"): "analytics.dataset_preview",
