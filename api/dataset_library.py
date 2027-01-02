@@ -10,6 +10,7 @@ import re
 import sqlite3
 import threading
 import uuid
+from collections.abc import Iterable, Iterator
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -197,52 +198,66 @@ def parse_csv(payload: bytes, encoding: str):
                 "with no duplicates or extra fields."
             )
         positions = {MAPPING[name]: index for index, name in enumerate(header)}
-        seen_ids: set[int] = set()
-        order_details: dict[str, tuple] = {}
-        count = 0
-        for count, row in enumerate(reader, start=1):
-            if count > MAX_ROWS:
-                raise ImportErrorDetail("CSV exceeds the 100,000 order-line limit.")
-            if len(row) != len(header):
-                raise ImportErrorDetail(f"Record {count}: wrong number of fields.")
-            values = {}
-            for field in PROCESSED_COLUMNS:
-                try:
-                    values[field] = normalize_cell(field, row[positions[field]])
-                except (ValueError, OverflowError) as exc:
-                    raise ImportErrorDetail(
-                        f"Record {count}: invalid {field.replace('_', ' ')}."
-                    ) from exc
-            if values["row_id"] in seen_ids:
-                raise ImportErrorDetail(f"Record {count}: duplicate row ID.")
-            seen_ids.add(values["row_id"])
-            if values["ship_date"] < values["order_date"]:
-                raise ImportErrorDetail(
-                    f"Record {count}: shipping date precedes order date."
-                )
-            details = tuple(values[field] for field in ORDER_FIELDS)
-            previous = order_details.setdefault(values["order_id"], details)
-            if previous != details:
-                raise ImportErrorDetail(
-                    f"Record {count}: inconsistent details for a shared order ID."
-                )
-            yield tuple(values[field] for field in PROCESSED_COLUMNS)
-        if not count:
-            raise ImportErrorDetail("CSV contains no order lines.")
+        yield from normalize_rows(reader, positions, len(header))
     except csv.Error as exc:
         raise ImportErrorDetail(
             "Malformed CSV; check quoting and field lengths."
         ) from exc
 
 
+def normalize_rows(
+    rows: Iterable[list[str]], positions: dict[str, int], width: int
+) -> Iterator[tuple[str | float | int, ...]]:
+    """Validate a complete canonical mapping and each record without inventing data."""
+    seen_ids: set[int] = set()
+    order_details: dict[str, tuple] = {}
+    count = 0
+    for count, row in enumerate(rows, start=1):
+        if count > MAX_ROWS:
+            raise ImportErrorDetail("Dataset exceeds the 100,000 order-line limit.")
+        if len(row) != width:
+            raise ImportErrorDetail(f"Record {count}: wrong number of fields.")
+        values = {}
+        for field in PROCESSED_COLUMNS:
+            try:
+                values[field] = normalize_cell(field, row[positions[field]])
+            except (ValueError, OverflowError) as exc:
+                raise ImportErrorDetail(
+                    f"Record {count}: invalid {field.replace('_', ' ')}."
+                ) from exc
+        if values["row_id"] in seen_ids:
+            raise ImportErrorDetail(f"Record {count}: duplicate row ID.")
+        seen_ids.add(values["row_id"])
+        if values["ship_date"] < values["order_date"]:
+            raise ImportErrorDetail(
+                f"Record {count}: shipping date precedes order date."
+            )
+        details = tuple(values[field] for field in ORDER_FIELDS)
+        previous = order_details.setdefault(values["order_id"], details)
+        if previous != details:
+            raise ImportErrorDetail(
+                f"Record {count}: inconsistent details for a shared order ID."
+            )
+        yield tuple(values[field] for field in PROCESSED_COLUMNS)
+    if not count:
+        raise ImportErrorDetail("Dataset contains no order lines.")
+
+
 def create_dataset(
     identity: Path, name: str, payload: bytes, encoding: str
 ) -> DatasetEntry:
+    if encoding not in {"utf-8-sig", "cp1252"}:
+        raise ImportErrorDetail("Select UTF-8 or Windows-1252 encoding.")
+    return publish_dataset(identity, name, parse_csv(payload, encoding))
+
+
+def publish_dataset(
+    identity: Path, name: str, records: Iterable[tuple[str | float | int, ...]]
+) -> DatasetEntry:
+    """Atomically publish fully validated canonical records."""
     root = library_root(identity)
     if not name.strip() or len(name) > 80 or not name.isprintable():
         raise ImportErrorDetail("Dataset name must be 1–80 printable characters.")
-    if encoding not in {"utf-8-sig", "cp1252"}:
-        raise ImportErrorDetail("Select UTF-8 or Windows-1252 encoding.")
     # The supported local deployment runs one application worker.
     with LOCK:
         root.mkdir(mode=0o700, exist_ok=True)
@@ -276,7 +291,7 @@ def create_dataset(
                 placeholders = ", ".join("?" for _ in PROCESSED_COLUMNS)
                 connection.executemany(
                     f"INSERT INTO order_items VALUES ({placeholders})",
-                    parse_csv(payload, encoding),
+                    records,
                 )
                 for index, columns in INDEXES.items():
                     connection.execute(

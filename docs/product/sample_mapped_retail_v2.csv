@@ -1,0 +1,4 @@
+Line ID,Transaction ID,Transaction Date,Dispatch Date,Shipping Method,Client ID,Client Name,Customer Segment,Country,City,Province,Zip Code,Territory,SKU,Product Category,Product Subcategory,Item Name,Revenue,Units Sold,Discount Rate,Net Profit,Channel
+1,DEMO-001,2025-01-01,2025-01-04,Standard Class,DEMO-C01,Demo Customer One,Consumer,United States,Boston,Massachusetts,02108,East,DEMO-P01,Technology,Phones,Demo Phone,100.00,2,0.10,20.00,Online
+2,DEMO-001,2025-01-01,2025-01-04,Standard Class,DEMO-C01,Demo Customer One,Consumer,United States,Boston,Massachusetts,02108,East,DEMO-P02,Furniture,Chairs,Demo Chair,200.00,3,0.20,-10.00,Online
+3,DEMO-002,2025-01-05,2025-01-07,Second Class,DEMO-C02,Demo Customer Two,Corporate,United States,Seattle,Washington,98101,West,DEMO-P01,Technology,Phones,Demo Phone,300.00,1,0,60.00,Online
