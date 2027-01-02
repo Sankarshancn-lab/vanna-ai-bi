@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Activity, Bot, Bookmark, ChartNoAxesCombined, Database, ChevronLeft, ChevronRight, LogOut, Menu, Moon, Sun, X, UserRound, Users } from 'lucide-react'
+import { Activity, Bot, Bookmark, ChartNoAxesCombined, TrendingUp, Database, ChevronLeft, ChevronRight, LogOut, Menu, Moon, Sun, X, UserRound, Users } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { getReadiness } from './api'
 import type { ReadinessResponse } from './api'
@@ -22,6 +22,7 @@ import './pages/Auth.css'
 import './pages/Portal.css'
 import './pages/Business.css'
 
+const Predictive = lazy(() => import('./pages/Predictive'))
 const Analyst = lazy(() => import('./pages/Analyst'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers'))
 const BusinessExplorer = lazy(() => import('./pages/BusinessExplorer'))
@@ -91,6 +92,7 @@ function ProtectedWorkspace({ session, datasetId, theme, toggleTheme, signOut, o
         <nav id="workspace-navigation" aria-label="Main navigation" className={mobileOpen ? 'mobile-open' : ''}>
           {!changeRequired && <NavLink to={'/'+scope} end title="Overview" aria-label="Overview" onClick={closeMobileNav}><Activity size={20} /><span>Overview</span></NavLink>}
           {!changeRequired && <NavLink to={'/explorer'+scope} title="Business explorer" aria-label="Business explorer" onClick={closeMobileNav}><ChartNoAxesCombined size={20} /><span>Business explorer</span></NavLink>}
+          {!changeRequired && <NavLink to={'/predictive'+scope} title="Predictive analytics" aria-label="Predictive analytics" onClick={closeMobileNav}><TrendingUp size={20} /><span>Predictive analytics</span></NavLink>}
           {!changeRequired && <NavLink to={'/reports'+scope} title="Saved reports" aria-label="Saved reports" onClick={closeMobileNav}><Bookmark size={20} /><span>Saved reports</span></NavLink>}
           {!changeRequired && <NavLink to={'/dataset'+scope} title="Dataset" aria-label="Dataset" onClick={closeMobileNav}><Database size={20} /><span>Dataset</span></NavLink>}
           {allowedAnalyst && <NavLink to={'/analyst'+scope} title="AI Analyst" aria-label="AI Analyst" onClick={closeMobileNav}><Bot size={20} /><span>AI Analyst</span></NavLink>}
@@ -115,6 +117,7 @@ function ProtectedWorkspace({ session, datasetId, theme, toggleTheme, signOut, o
             <Route path="/profile" element={<Profile session={session} onChanged={onPasswordChanged} />} />
             <Route path="/" element={changeRequired ? <Navigate to="/profile" replace /> : <Overview />} />
             <Route path="/explorer" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading Explorer…</div>}><BusinessExplorer /></Suspense>} />
+            <Route path="/predictive" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading predictive analytics...</div>}><Predictive datasetId={datasetId} /></Suspense>} />
             <Route path="/reports" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading reports…</div>}><SavedReports /></Suspense>} />
             <Route path="/dataset" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading dataset…</div>}><Dataset isAdmin={allowedAdmin} /></Suspense>} />
             <Route path="/analyst" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAnalyst ? <Suspense fallback={<div className="panel" role="status">Loading Analyst…</div>}><Analyst session={analystSession} datasetId={datasetId} /></Suspense> : <Forbidden />} />

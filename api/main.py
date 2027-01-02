@@ -21,6 +21,7 @@ from api.dataset_library import router as dataset_library_router
 from api.dataset_mapping import router as dataset_mapping_router
 from api.explorer import router as explorer_router
 from api.overview import router as overview_router
+from api.predictive import router as predictive_router
 from api.readiness import get_dependency_checks
 from api.reports import router as reports_router
 from api.schemas import HealthResponse, ReadinessResponse
@@ -109,6 +110,7 @@ app.include_router(analyst_router, dependencies=[Depends(require_analyst_query)]
 app.include_router(overview_router, dependencies=[Depends(require_workspace_user)])
 
 app.include_router(explorer_router, dependencies=[Depends(require_workspace_user)])
+app.include_router(predictive_router, dependencies=[Depends(require_workspace_user)])
 app.include_router(dataset_router, dependencies=[Depends(require_workspace_user)])
 app.include_router(dataset_library_router)
 app.include_router(dataset_mapping_router)
