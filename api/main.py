@@ -17,6 +17,7 @@ from api.auth.routes import (
 from api.auth.routes import router as auth_router
 from api.auth.security import AuthError
 from api.dataset import router as dataset_router
+from api.dataset_library import router as dataset_library_router
 from api.explorer import router as explorer_router
 from api.overview import router as overview_router
 from api.readiness import get_dependency_checks
@@ -108,4 +109,5 @@ app.include_router(overview_router, dependencies=[Depends(require_workspace_user
 
 app.include_router(explorer_router, dependencies=[Depends(require_workspace_user)])
 app.include_router(dataset_router, dependencies=[Depends(require_workspace_user)])
+app.include_router(dataset_library_router)
 app.include_router(reports_router)

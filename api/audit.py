@@ -38,6 +38,9 @@ ACTIONS = {
     ("GET", "/api/v1/analytics/overview"): "analytics.overview",
     ("GET", "/api/v1/analytics/explorer"): "analytics.explorer",
     ("GET", "/api/v1/analytics/dataset"): "analytics.dataset",
+    ("GET", "/api/v1/analytics/datasets"): "analytics.dataset_library",
+    ("GET", "/api/v1/analytics/datasets/{dataset_id}"): "analytics.dataset_preview",
+    ("POST", "/api/v1/analytics/datasets"): "admin.dataset_import",
 }
 EVENTS = frozenset(ACTIONS.values())
 MAX_EVENTS = 100_000

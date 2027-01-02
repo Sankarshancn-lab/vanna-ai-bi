@@ -110,3 +110,13 @@
 @media(max-width:700px) {
   .report-action-list { position:static; width:min(260px,100%); box-shadow:none; margin-top:5px; }
 }
+
+/* Dataset import and preview, isolated from the active analytics workspace. */
+.dataset-library { display:grid; gap:14px; }
+.dataset-library h2 { display:flex; gap:8px; align-items:center; margin:0 0 6px; }
+.dataset-library label { display:grid; gap:6px; min-width:0; font-size:13px; }
+.dataset-library input, .dataset-library select { width:100%; min-width:0; }
+.dataset-library input[type=file] { min-height:44px; max-width:100%; }
+.dataset-library > button { justify-self:start; }
+.dataset-import-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.65fr); gap:14px; }
+@media(max-width:850px) { .dataset-import-fields { grid-template-columns:minmax(0,1fr); } }
