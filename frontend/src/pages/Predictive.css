@@ -1,0 +1,16 @@
+.predictive-page { gap: 16px; min-width: 0; }
+.predictive-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.predictive-heading p, .predictive-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.predictive-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 14px; padding: 14px; }
+.predictive-controls label { display: grid; gap: 6px; min-width: 145px; font-size: 13px; }
+.predictive-controls button, .predictive-heading button { display: inline-flex; gap: 8px; align-items: center; min-height: 38px; }
+.predictive-controls .predictive-note { margin-left: auto; align-self: center; }
+.predictive-panel { padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.predictive-panel h2 { font-size: 17px; }
+.predictive-kpis article { min-width: 0; }
+.predictive-kpis article strong { overflow-wrap: anywhere; font-size: clamp(17px, 2vw, 25px); }
+.predictive-kpis article small { color: var(--muted); font-size: 12px; }
+.predictive-chart { height: 340px; width: 100%; min-width: 0; }
+.predictive-backtest { height: 250px; }
+.predictive-panel .table-wrapper { overflow-x: auto; }
+@media (max-width: 650px) { .predictive-chart { height: 270px; } .predictive-panel { padding: 12px; } .predictive-controls .predictive-note { margin-left: 0; width: 100%; } }

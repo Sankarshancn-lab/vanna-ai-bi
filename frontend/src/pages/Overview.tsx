@@ -43,7 +43,7 @@ export default function Overview() {
       </section>
     )
   }
-  return <OverviewDashboard selection={parsed.selection} routeKey={location.key}
+  return <OverviewDashboard key={parsed.selection.filters.dataset_id ?? 'superstore'} selection={parsed.selection} routeKey={location.key}
     onCommit={next => navigate({ pathname: location.pathname, search: selectionSearch(next), hash: location.hash })} />
 }
 
@@ -72,6 +72,7 @@ function OverviewDashboard({ selection, routeKey, onCommit }: {
   }, [])
 
   function commit(next: Selection) {
+    next = { ...next, filters: { ...next.filters, dataset_id: selection.filters.dataset_id } }
     if (selectionSearch(next) === selectionSearch(selection)) setRevision(value => value + 1)
     else onCommit(next)
   }
@@ -285,7 +286,7 @@ function OverviewFilters({ selection, options, loading, error, chips, commit, re
             <Filter size={16} aria-hidden="true" /> Filters <ChevronDown className={expanded ? 'disclosure-open' : undefined} size={15} aria-hidden="true" />
           </button>
           <span className="filter-summary">{chips.length ? `${chips.length} applied` : 'All history · All regions, categories and segments'}</span>
-          <button type="button" className="calendar-compare" disabled={!annualPair || loading}
+          <button type="button" className="calendar-compare" disabled={!annualPair || loading} title={annualPair ? 'Compare matched dates in 2017 and 2016' : 'Requires recorded 2016 and 2017 dates'}
             aria-pressed={selection.yearCompare && !selection.month} onClick={() => { setFormError(''); if (annualPair) { const next = { ...selection.filters, ...annualPair.current }; setDraft(next); commit({ filters: next, month: '', yearCompare: true }) } }}>
             2017 vs 2016
           </button>

@@ -20,6 +20,22 @@ MODEL = "qwen2.5-coder:3b"
 OLLAMA_HOST = os.environ.get("METRICLOOM_OLLAMA_HOST", "http://127.0.0.1:11434")
 VECTOR_ROOT = PROJECT_ROOT / "chroma_db"
 
+# The stored corpus remains fingerprint-compatible; retrieved documentation is
+# neutralized at runtime for every canonical retail dataset.
+DIMENSION_DOCUMENTS = {
+    "region": "The region column stores the recorded geographic region.",
+    "segment": "The segment column stores the recorded customer segment.",
+    "category": "The category column stores the recorded product category.",
+    "ship_mode": "The ship_mode column stores the recorded shipping mode.",
+}
+
+
+def neutralize_documentation(documents: list[str]) -> list[str]:
+    """Remove fixed dimension-value claims without retraining Chroma."""
+    return [next((replacement for field, replacement in DIMENSION_DOCUMENTS.items()
+                  if doc.startswith(f"The {field} column contains ")), doc)
+            for doc in documents]
+
 
 @dataclass(frozen=True)
 class KnowledgeCorpus:
@@ -52,6 +68,11 @@ def create_engine(store_path: Path) -> VannaBase:
             Ollama.__init__(self, config=config)
             self.dialect = "SQLite"
 
+        def get_related_documentation(self, question: str, **kwargs: Any) -> list[str]:
+            return neutralize_documentation(
+                super().get_related_documentation(question, **kwargs)
+            )
+
     store_path.mkdir(parents=True, exist_ok=True)
     return LocalVanna(
         {
@@ -69,7 +90,16 @@ def create_engine(store_path: Path) -> VannaBase:
                 "You are a SQLite business intelligence expert. Use the provided "
                 "schema and business definitions. Return one read-only SELECT "
                 "query, with no explanations or intermediate SQL. Do not invent "
-                "tables or columns."
+                "tables or columns. Do not assume dimension values or dates from "
+                "another dataset. Dataset date bounds are metadata, not requested "
+                "filters: apply only filters the question asks for. "
+                "Respect the requested analysis grain. For average shipping duration "
+                "per order (including 'each distinct order once'), first select "
+                "DISTINCT order_id, order_date, ship_date FROM order_items in a "
+                "subquery, applying any requested filters there; then calculate "
+                "AVG(JULIANDAY(ship_date) - JULIANDAY(order_date)) over that "
+                "deduplicated subquery. Never average raw order_items for an "
+                "order-level average shipping duration."
             ),
         }
     )

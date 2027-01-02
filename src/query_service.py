@@ -72,9 +72,16 @@ class QueryService:
         self,
         engine: SQLGenerator,
         database_path: Path = DATABASE_FILE,
+        *,
+        dataset_context: str = "",
     ) -> None:
         self._engine = engine
         self._database_path = Path(database_path)
+        self._dataset_context = dataset_context
+
+    def for_dataset(self, database_path: Path, context: str) -> QueryService:
+        """Bind an independent service to a server-resolved database."""
+        return QueryService(self._engine, database_path, dataset_context=context)
 
     def ask(
         self, question: str, *, max_rows: int = MAX_RESULT_ROWS
@@ -89,7 +96,9 @@ class QueryService:
         started = perf_counter()
         try:
             candidate = self._engine.generate_sql(
-                question=cleaned_question, allow_llm_to_see_data=False
+                question=(f"{cleaned_question}\n\n{self._dataset_context}"
+                          if self._dataset_context else cleaned_question),
+                allow_llm_to_see_data=False
             )
         except Exception as exc:
             logger.warning("Local SQL generation failed: %s", type(exc).__name__)

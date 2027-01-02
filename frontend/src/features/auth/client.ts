@@ -24,7 +24,8 @@ export class AuthError extends Error {
   }
 }
 
-export const historyScopeKey = (sessionId: string) => HISTORY_PREFIX + 'v2.' + sessionId
+export const historyScopeKey = (sessionId: string, datasetId = 'superstore') =>
+  HISTORY_PREFIX + 'v2.' + sessionId + (datasetId === 'superstore' ? '' : '.' + datasetId)
 export const activeSessionId = () => active?.session_id ?? null
 
 function clearOtherHistory(sessionId?: string) {
@@ -32,7 +33,7 @@ function clearOtherHistory(sessionId?: string) {
     const keep = sessionId ? historyScopeKey(sessionId) : ''
     for (let index = sessionStorage.length - 1; index >= 0; index--) {
       const key = sessionStorage.key(index)
-      if (key?.startsWith(HISTORY_PREFIX) && key !== keep) sessionStorage.removeItem(key)
+      if (key?.startsWith(HISTORY_PREFIX) && key !== keep && !(keep && key.startsWith(keep + '.'))) sessionStorage.removeItem(key)
     }
   } catch { /* Storage may be disabled. No authentication credential is ever stored here. */ }
 }

@@ -1,3 +1,4 @@
+import { checkedDatasetId, ORIGINAL_ID, requireDatasetEcho } from '../business/datasetScope.ts'
 import type { Comparison, Dashboard, Filters, KpiKey, KPIs, Options, Selection, Snapshot } from './types'
 
 export const defaults: Filters = {
@@ -138,8 +139,10 @@ export function parseOverview(value: unknown): Dashboard {
 export function queryURL(filters: Filters): string {
   const params = new URLSearchParams()
   for (const key of Object.keys(defaults) as (keyof Filters)[]) {
-    if (filters[key]) params.set(key, filters[key])
+    const value = filters[key]
+    if (value) params.set(key, value)
   }
+  if (filters.dataset_id) params.set('dataset_id', checkedDatasetId(filters.dataset_id))
   const query = params.toString()
   return '/api/v1/analytics/overview' + (query ? '?' + query : '')
 }
@@ -156,7 +159,9 @@ export async function loadDashboard(
     if (!pending) {
       pending = fetcher(url, { signal }).then(async response => {
         if (!response.ok) throw new Error(`Dashboard API returned HTTP ${response.status}. Check the backend and retry.`)
-        return parseOverview(await response.json())
+        const result = parseOverview(await response.json())
+        requireDatasetEcho(result.dataset_id, filters.dataset_id ?? ORIGINAL_ID)
+        return result
       })
       requests.set(url, pending)
     }

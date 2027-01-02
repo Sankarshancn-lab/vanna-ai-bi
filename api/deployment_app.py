@@ -12,6 +12,7 @@ SPA_ROUTES = (
     "/login",
     "/profile",
     "/explorer",
+    "/predictive",
     "/reports",
     "/dataset",
     "/analyst",

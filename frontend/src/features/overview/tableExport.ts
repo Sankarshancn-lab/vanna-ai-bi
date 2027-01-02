@@ -48,8 +48,8 @@ const scopeHeaders = ['start_date', 'end_date', 'region_filter', 'category_filte
 export function seriesCsv(points: Point[], kind: SeriesKind, filters: Filters, first: string | null, last: string | null): string {
   const scope = scopeCells(filters, first, last)
   return toCsv([
-    [...scopeHeaders, kind, 'revenue_usd', 'profit_usd', 'distinct_orders'],
-    ...points.map(point => [...scope, point.label, point.revenue, point.profit, point.orders]),
+    [...scopeHeaders, kind, 'revenue_usd', 'profit_usd', 'distinct_orders', 'dataset_id'],
+    ...points.map(point => [...scope, point.label, point.revenue, point.profit, point.orders, filters.dataset_id ?? 'superstore']),
   ])
 }
 
@@ -79,7 +79,7 @@ export function dashboardCsv(snapshot: Snapshot): string {
       if (point.customers !== undefined) rows.push([section, ...scope, point.label, 'customers', point.customers, 'distinct customers'])
     }
   }
-  return toCsv(rows)
+  return toCsv(rows.map((row, index) => [...row, index === 0 ? 'dataset_id' : effective.dataset_id ?? 'superstore']))
 }
 
 export function downloadCsv(filename: string, content: string): void {

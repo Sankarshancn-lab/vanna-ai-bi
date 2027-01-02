@@ -82,7 +82,7 @@ function ResultCard({ response, id }: { response: QueryResponse; id: string }) {
           {result.row_count.toLocaleString('en-US')} {result.row_count === 1 ? 'row' : 'rows'} · {response.timings.total_seconds.toFixed(2)} s
           {result.truncated && ' · Truncated'}
         </span>
-        <button type="button" className="analyst-export" onClick={() => downloadCsv(`metricloom-analysis-${id}.csv`, analystCsv(result))}>
+        <button type="button" className="analyst-export" onClick={() => downloadCsv(`metricloom-analysis-${response.dataset_id ?? 'superstore'}-${id}.csv`, analystCsv(result))}>
           <Download size={15} aria-hidden="true" /> Export CSV
         </button>
       </div>

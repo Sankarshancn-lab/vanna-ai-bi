@@ -37,7 +37,13 @@ ACTIONS = {
     ("DELETE", "/api/v1/reports/{report_id}"): "report.delete",
     ("GET", "/api/v1/analytics/overview"): "analytics.overview",
     ("GET", "/api/v1/analytics/explorer"): "analytics.explorer",
+    ("GET", "/api/v1/analytics/predictive"): "analytics.predictive",
     ("GET", "/api/v1/analytics/dataset"): "analytics.dataset",
+    ("GET", "/api/v1/analytics/datasets"): "analytics.dataset_library",
+    ("GET", "/api/v1/analytics/datasets/{dataset_id}"): "analytics.dataset_preview",
+    ("POST", "/api/v1/analytics/datasets"): "admin.dataset_import",
+    ("POST", "/api/v1/analytics/datasets/inspect"): "admin.dataset_inspect",
+    ("POST", "/api/v1/analytics/datasets/mapped"): "admin.dataset_mapped_import",
 }
 EVENTS = frozenset(ACTIONS.values())
 MAX_EVENTS = 100_000

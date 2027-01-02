@@ -1,4 +1,5 @@
 import type { QueryResponse, QueryValue } from '../../api'
+import { ORIGINAL_ID } from '../business/datasetScope.ts'
 
 export const MAX_QUESTION_LENGTH = 500
 export const MAX_RESULT_ROWS = 1000
@@ -24,11 +25,14 @@ const cell = (value: unknown): value is QueryValue => value === null || typeof v
   (finite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value)))
 
 /** Do not render unverifiable, malformed or mismatched API results. */
-export function parseQueryResponse(value: unknown, question: string, maxRows = MAX_RESULT_ROWS): QueryResponse {
+export function parseQueryResponse(value: unknown, question: string, maxRows = MAX_RESULT_ROWS, datasetId?: string): QueryResponse {
   const data = record(value)
   const result = record(data?.result)
   const timings = record(data?.timings)
-  const valid = data?.status === 'success' && data.question === question.trim() &&
+  const matchesDataset = datasetId === undefined
+    ? data?.dataset_id === undefined || data?.dataset_id === ORIGINAL_ID
+    : data?.dataset_id === datasetId
+  const valid = matchesDataset && data?.status === 'success' && data.question === question.trim() &&
     typeof data.sql === 'string' && Boolean(data.sql.trim()) &&
     result && timings && Array.isArray(result.columns) &&
     result.columns.length > 0 && result.columns.every(column => typeof column === 'string') &&
@@ -51,6 +55,7 @@ export function responseError(status: number, value: unknown): AnalystError {
       typeof detail.message === 'string' && detail.message.trim() && detail.message.length <= 500) {
     return new AnalystError(detail.code, detail.message)
   }
+  if (status === 404) return new AnalystError('dataset_unavailable', 'The selected dataset is unavailable. Choose another dataset.')
   if (status === 429) return new AnalystError('analyst_busy', 'The Analyst is busy. Try again shortly.')
   if (status === 503) return new AnalystError('analyst_unavailable', 'The Analyst is unavailable. Check backend readiness and Ollama.')
   if (status === 422 || status === 400) return new AnalystError('input', 'The request could not be accepted. Check the question and row limit.')

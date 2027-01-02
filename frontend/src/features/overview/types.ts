@@ -2,6 +2,7 @@ export type Metric = 'revenue' | 'profit' | 'orders'
 export type KpiKey = Metric | 'margin' | 'customers' | 'average_order_value'
 export type Dimension = 'region' | 'category'
 export type Filters = {
+  dataset_id?: string
   start_date: string
   end_date: string
   region: string
@@ -42,6 +43,7 @@ export type Comparison = {
   label?: string
 }
 export type Dashboard = {
+  dataset_id?: string
   kpis: KPIs
   monthly: Point[]
   regions: Point[]

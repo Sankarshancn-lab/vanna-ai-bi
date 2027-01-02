@@ -82,3 +82,22 @@ test('read-only Explorer request is scoped and errors do not create invented dat
   assert.equal(fetched.totals.revenue,200)
   await assert.rejects(loadExplorer(query,undefined,async()=>new Response('{}',{status:503})))
 })
+
+test('dataset catalog accepts only an explicit original and bounded verified import metadata', async () => {
+  const {parseDatasetCatalog,parseDatasetEntry}=await import('../src/features/business/client.ts')
+  const original={id:'superstore',name:'Original Superstore',rows:null,first_date:null,last_date:null,original:true}
+  const imported={id:'f49132f8-37e1-48d2-9704-decb3b8651ad',name:'Retail 2025',rows:21,first_date:'2025-01-01',last_date:'2025-06-01',original:false}
+  assert.deepEqual(parseDatasetCatalog([original,imported]),[original,imported])
+  for (const invalid of [[],[imported],[original,original],[original,imported,imported]])
+    assert.throws(()=>parseDatasetCatalog(invalid))
+  for (const invalid of [{...imported,id:'../auth'},{...imported,rows:0},{...imported,rows:100001},{...imported,last_date:'2024-12-31'}])
+    assert.throws(()=>parseDatasetEntry(invalid))
+})
+
+test('dataset import and preview reject unsafe files or identifiers before network', async () => {
+  const {importDataset,loadDatasetPreview,MAX_DATASET_BYTES}=await import('../src/features/business/client.ts')
+  await assert.rejects(loadDatasetPreview('../identity.sqlite3'),/Invalid dataset selection/)
+  await assert.rejects(importDataset({name:'database.sqlite3',size:100},'Retail','utf-8-sig'),/CSV/)
+  await assert.rejects(importDataset({name:'orders.csv',size:MAX_DATASET_BYTES+1},'Retail','utf-8-sig'),/CSV/)
+  await assert.rejects(importDataset({name:'orders.csv',size:12},'','utf-8-sig'),/dataset name/)
+})

@@ -162,7 +162,7 @@ def test_deployment_serves_spa_and_protects_api(tmp_path, auth_store):
     # external aliases on the production outer wrapper.
     auth_store.settings = AuthSettings(auth_store.path, frozenset({"http://localhost"}))
     with TestClient(deployed, base_url="http://localhost") as client:
-        for path in ("/", "/login", "/reports", "/admin/users"):
+        for path in ("/", "/login", "/reports", "/profile", "/explorer", "/dataset", "/analyst", "/predictive", "/predictive?dataset_id=superstore", "/admin/users"):
             response = client.get(path)
             assert response.status_code == 200 and "/assets/bundle.js" in response.text
             assert response.headers["cache-control"] == "no-cache"

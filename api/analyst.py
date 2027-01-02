@@ -2,10 +2,11 @@
 
 import logging
 import math
+from datetime import date
 from functools import lru_cache
 from threading import Lock
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from api.analyst_schemas import (
     QueryData,
@@ -14,6 +15,8 @@ from api.analyst_schemas import (
     QueryTimings,
     ResultValue,
 )
+from api.auth.routes import Store
+from api.dataset_library import ORIGINAL_ID, library_root, read_entry, safe_path
 from scripts.train_vanna import load_corpus
 from src.query_service import (
     QueryService,
@@ -61,8 +64,30 @@ def serialize_value(value: object) -> ResultValue:
 
 
 @router.post("/query", response_model=QueryResponse)
-def ask_business(request: QueryRequest) -> QueryResponse:
+def ask_business(request: QueryRequest, http_request: Request, store: Store) -> QueryResponse:
     """Generate and execute a secure business query."""
+
+    if "dataset_id" in http_request.query_params:
+        raise HTTPException(422, "Specify dataset_id only in the request body.")
+
+    # Resolve the immutable dataset before contacting the model.
+    path = None
+    context = ""
+    if request.dataset_id != ORIGINAL_ID:
+        path = safe_path(library_root(store.path), request.dataset_id)
+        try:
+            entry = read_entry(path)
+            first = date.fromisoformat(entry.first_date or "")
+            last = date.fromisoformat(entry.last_date or "")
+            if first > last:
+                raise ValueError("Invalid dataset date range.")
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Dataset metadata unavailable.") from exc
+        context = (f"Selected dataset ID: {request.dataset_id}. "
+                   f"Recorded order dates: {first.isoformat()} through {last.isoformat()}. "
+                   "Use only order_items in the selected database. Do not assume "
+                   "dimension values or dates from another dataset. Do not change "
+                   "the requested filters to fit the recorded dates.")
 
     if not QUERY_LOCK.acquire(blocking=False):
         raise HTTPException(
@@ -76,6 +101,8 @@ def ask_business(request: QueryRequest) -> QueryResponse:
     try:
         try:
             service = get_query_service()
+            if path is not None:
+                service = service.for_dataset(path, context)
 
         except Exception as exc:
             logger.warning(
@@ -116,6 +143,7 @@ def ask_business(request: QueryRequest) -> QueryResponse:
         ]
 
         output = QueryResponse(
+            dataset_id=request.dataset_id,
             question=response.question,
             sql=response.sql,
             result=QueryData(
