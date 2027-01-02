@@ -6,11 +6,13 @@ import type { Turn } from '../features/analyst/history'
 import type { AnalystSession } from '../features/analyst/useAnalystSession'
 import { failureHint, MAX_QUESTION_LENGTH, validateQuestion } from '../features/analyst/response'
 import ResultCard from '../features/analyst/ResultCard'
+import { loadDatasetPreview } from '../features/business/client'
+import type { DatasetInfo } from '../features/business/model'
 import './Analyst.css'
 
 const suggestions = [
   'What is the total revenue?',
-  'Show monthly revenue trends for 2017.',
+  'Show monthly revenue trends.',
   'Show revenue and profit by region.',
   'Which product subcategories recorded negative total profit?',
 ]
@@ -52,7 +54,9 @@ function TurnView({ turn, busy, onEdit, onRetry }: {
   )
 }
 
-export default function Analyst({ session }: { session: AnalystSession }) {
+export default function Analyst({ session, datasetId }: { session: AnalystSession; datasetId: string | null }) {
+  const [metadata, setMetadata] = useState<DatasetInfo | null>(null)
+  const [metadataError, setMetadataError] = useState(false)
   const [question, setQuestion] = useState('')
   const [maxRows, setMaxRows] = useState(1000)
   const [inputError, setInputError] = useState('')
@@ -61,6 +65,15 @@ export default function Analyst({ session }: { session: AnalystSession }) {
   const threadRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { turns, busy, storageWarning } = session
+
+  useEffect(() => {
+    if (!datasetId) return
+    const controller = new AbortController()
+    loadDatasetPreview(datasetId, controller.signal).then(value => {
+      if (!controller.signal.aborted) setMetadata(value)
+    }).catch(() => { if (!controller.signal.aborted) setMetadataError(true) })
+    return () => controller.abort()
+  }, [datasetId])
 
   useEffect(() => {
     const thread = threadRef.current
@@ -79,7 +92,7 @@ export default function Analyst({ session }: { session: AnalystSession }) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !datasetId || !metadata) return
     const failure = validateQuestion(question, maxRows)
     if (failure) { setInputError(failure.message); return }
     void session.submit(question, maxRows)
@@ -93,10 +106,13 @@ export default function Analyst({ session }: { session: AnalystSession }) {
     article?.focus({ preventScroll: true })
   }
 
+  if (!datasetId || metadataError) return <section className="panel" role="alert">The selected dataset is unavailable. Select an available workspace dataset.</section>
+  if (!metadata) return <section className="panel" role="status">Loading dataset context…</section>
+
   return (
     <section className="analyst-workspace" aria-label="AI Data Analyst">
       <div className="analyst-heading">
-        <div><h1>AI Data Analyst</h1><p>Query Superstore data using Vanna AI. Ask complete questions with the metric, filters and dates you need.</p></div>
+        <div><h1>AI Data Analyst</h1><p>Query the selected workspace dataset using Vanna AI. Recorded dates: {metadata.first_date ?? 'Unknown'} to {metadata.last_date ?? 'Unknown' }.</p></div>
         <button type="button" className="analyst-history-toggle" aria-expanded={historyOpen} aria-controls="analyst-history" onClick={() => setHistoryOpen(value => !value)}>
           <MessageSquare size={16} aria-hidden="true" /> {historyOpen ? 'Hide history' : 'History'}
         </button>
@@ -111,7 +127,7 @@ export default function Analyst({ session }: { session: AnalystSession }) {
             </button>)}
           </div> : <p className="analyst-history-empty">Your analyses will appear here.</p>}
           <div className="analyst-history-footer">
-            <p>Up to {MAX_HISTORY_TURNS} recent questions and results in this browser tab, subject to a storage limit. Not shared across users or devices.</p>
+            <p>Up to {MAX_HISTORY_TURNS} recent questions and results for this dataset in this browser tab, subject to a storage limit. Not shared across users or devices.</p>
             {!confirmClear ? <button type="button" disabled={busy || !turns.length} onClick={() => setConfirmClear(true)}>
               <Trash2 size={14} aria-hidden="true" /> Clear history
             </button> : <div className="analyst-clear-confirm">
@@ -139,7 +155,7 @@ export default function Analyst({ session }: { session: AnalystSession }) {
           <form className="analyst-composer" onSubmit={submit} aria-label="Analyst query form">
             <label htmlFor="analyst-question">Ask a business question</label>
             <textarea ref={inputRef} id="analyst-question" value={question} onChange={event => { setQuestion(event.target.value); setInputError('') }}
-              placeholder={turns.length ? 'Ask another complete question…' : 'e.g. What was total profit in the West region in 2017?'}
+              placeholder={turns.length ? 'Ask another complete question…' : 'e.g. What was total profit by region?'}
               maxLength={MAX_QUESTION_LENGTH} rows={3}
               onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} />
             {inputError && <p className="analyst-warning" role="alert">{inputError}</p>}

@@ -22,7 +22,7 @@ export default function DatasetSelector() {
     <label>Workspace dataset
       <select aria-label="Workspace dataset" value={id} onChange={event => {
         const next = event.target.value
-        if (next) navigate((location.pathname === '/explorer' ? '/explorer' : '/') + datasetSearch(next))
+        if (next) navigate((['/explorer', '/analyst'].includes(location.pathname) ? location.pathname : '/') + datasetSearch(next))
       }}>
         {!id && <option value="">Invalid dataset link</option>}
         {entries.length === 0 && id && <option value={id}>{id === 'superstore' ? 'Original Superstore' : 'Loading dataset…'}</option>}
@@ -31,6 +31,5 @@ export default function DatasetSelector() {
       </select>
     </label>
     {error && <button type="button" onClick={() => setRevision(n => n + 1)}>{error} Retry</button>}
-    {location.pathname === '/analyst' && <small>AI Analyst uses Original Superstore only.</small>}
   </div>
 }

@@ -50,7 +50,7 @@ def confirm(client, payload, content_type, fingerprint, suggested):
 
 
 @pytest.mark.parametrize("format_name", ["csv", "xlsx"])
-def test_renamed_retail_import(authenticated_client, auth_store, business_dataframe, format_name):
+def test_renamed_retail_import(authenticated_client, auth_store, business_dataframe, format_name, monkeypatch):
     frame = sample(business_dataframe)
     payload = frame.to_csv(index=False).encode() if format_name == "csv" else excel_payload(frame)
     content_type = mapping.CSV_TYPE if format_name == "csv" else mapping.XLSX_TYPE
@@ -69,6 +69,17 @@ def test_renamed_retail_import(authenticated_client, auth_store, business_datafr
     with closing(sqlite3.connect(path)) as conn:
         assert conn.execute("SELECT SUM(sales), SUM(profit) FROM order_items").fetchone() == (600.0, 70.0)
         assert conn.execute("SELECT postal_code FROM order_items WHERE row_id=1").fetchone()[0] == "02108"
+    # A mocked model still runs through the real scoped SQL executor.
+    from unittest.mock import Mock
+    from src.query_service import QueryService
+
+    engine = Mock()
+    engine.generate_sql.return_value = "SELECT SUM(sales), SUM(profit) FROM order_items"
+    monkeypatch.setattr("api.analyst.get_query_service", lambda: QueryService(engine))
+    answer = authenticated_client.post("/api/v1/analyst/query", json={"question": "Revenue and profit?", "dataset_id": entry["id"]})
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["dataset_id"] == entry["id"]
+    assert answer.json()["result"]["rows"] == [[600.0, 70.0]]
 
 
 def test_missing_ambiguous_and_duplicate_mapping(authenticated_client, business_dataframe):

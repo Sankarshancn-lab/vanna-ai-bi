@@ -32,14 +32,14 @@ function Forbidden() {
   return <section className="identity-card"><h1>Access denied</h1><p>Your role does not permit this area.</p><NavLink to="/">Back to overview</NavLink></section>
 }
 
-function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordChanged }: {
-  session: AuthSession; theme: Theme; toggleTheme: () => void
+function ProtectedWorkspace({ session, datasetId, theme, toggleTheme, signOut, onPasswordChanged }: {
+  session: AuthSession; datasetId: string | null; theme: Theme; toggleTheme: () => void
   signOut: () => Promise<void>; onPasswordChanged: () => void
 }) {
   const location = useLocation()
   let scope = ''
   try { scope = datasetSearch(datasetFromSearch(location.search)) } catch { /* invalid links require explicit reset */ }
-  const analystSession = useAnalystSession(session.session_id)
+  const analystSession = useAnalystSession(session.session_id, datasetId)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -117,7 +117,7 @@ function ProtectedWorkspace({ session, theme, toggleTheme, signOut, onPasswordCh
             <Route path="/explorer" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading Explorer…</div>}><BusinessExplorer /></Suspense>} />
             <Route path="/reports" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading reports…</div>}><SavedReports /></Suspense>} />
             <Route path="/dataset" element={changeRequired ? <Navigate to="/profile" replace /> : <Suspense fallback={<div className="panel" role="status">Loading dataset…</div>}><Dataset isAdmin={allowedAdmin} /></Suspense>} />
-            <Route path="/analyst" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAnalyst ? <Suspense fallback={<div className="panel" role="status">Loading Analyst…</div>}><Analyst session={analystSession} /></Suspense> : <Forbidden />} />
+            <Route path="/analyst" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAnalyst ? <Suspense fallback={<div className="panel" role="status">Loading Analyst…</div>}><Analyst session={analystSession} datasetId={datasetId} /></Suspense> : <Forbidden />} />
             <Route path="/admin/users" element={changeRequired ? <Navigate to="/profile" replace /> : allowedAdmin ? <Suspense fallback={<div className="panel" role="status">Loading users…</div>}><AdminUsers currentUser={session.user} /></Suspense> : <Forbidden />} />
             <Route path="*" element={<Navigate to={changeRequired ? '/profile' : '/'} replace />} />
           </Routes>
@@ -155,7 +155,9 @@ function Application() {
     if (!canAnalyze(session.user)) return <Navigate to="/" replace />
     return <WorkspaceSelector session={session} theme={theme} toggleTheme={toggleTheme} signOut={auth.signOut} />
   }
-  return <ProtectedWorkspace key={session.session_id} session={session} theme={theme} toggleTheme={toggleTheme}
+  let datasetId: string | null = null
+  try { datasetId = datasetFromSearch(location.search) } catch { /* Invalid scope must not fall back. */ }
+  return <ProtectedWorkspace key={`${session.session_id}:${datasetId ?? 'invalid'}`} session={session} datasetId={datasetId} theme={theme} toggleTheme={toggleTheme}
     signOut={auth.signOut} onPasswordChanged={() => auth.invalidate('Password changed. Sign in with your new password.')} />
 }
 

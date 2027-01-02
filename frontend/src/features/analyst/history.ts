@@ -27,7 +27,7 @@ export function boundHistory(turns: readonly Turn[], maxBytes = MAX_HISTORY_BYTE
   return kept
 }
 
-export function restoreHistory(raw: string | null): { turns: Turn[]; warning: string } {
+export function restoreHistory(raw: string | null, datasetId?: string): { turns: Turn[]; warning: string } {
   if (!raw) return { turns: [], warning: '' }
   try {
     if (new TextEncoder().encode(raw).length > MAX_HISTORY_BYTES) throw new Error('Stored history exceeds limit.')
@@ -48,7 +48,7 @@ export function restoreHistory(raw: string | null): { turns: Turn[]; warning: st
         const base = { id: turn.id, question: turn.question, maxRows: turn.maxRows, createdAt: turn.createdAt }
         let restored: Turn
         if (turn.status === 'success') {
-          restored = { ...base, status: 'success', response: parseQueryResponse(turn.response, base.question, base.maxRows) }
+          restored = { ...base, status: 'success', response: parseQueryResponse(turn.response, base.question, base.maxRows, datasetId) }
         } else if (turn.status === 'pending') {
           restored = { ...base, status: 'error', failure: { code: 'interrupted', message: 'The previous request was interrupted before a result was received.' } }
         } else if (turn.status === 'error' && typeof turn.failure === 'object' && turn.failure !== null) {
