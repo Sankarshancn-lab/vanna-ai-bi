@@ -121,9 +121,13 @@ candidate.
 
 ## Windows and hosting results
 
-Pending.
+Recorded Windows results (2 January 2027):
 
 - Windows offline release gates: 7/7 PASS.
 - Predictive model acceptance: PASS.
 - Docker deployment gates: 21/21 PASS.
 - Final live LLM benchmark: 30/30 numerically accurate; zero policy rejections; mean successful response time 0.858 seconds.
+
+- Full final authenticated browser acceptance: pending confirmation.
+- Permanent cloud hosting: pending; no public HTTPS endpoint provisioned.
+- Detailed V2 evidence and release boundaries: [release notes](v2_release_notes.md).
