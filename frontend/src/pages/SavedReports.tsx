@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, RefreshCw } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Bookmark, RefreshCw, Search } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { workspaceScope } from '../features/workspace/navigation'
+import WorkspaceState from '../features/workspace/WorkspaceState'
 import { deleteReport, listDatasets, listReports, renameReport } from '../features/business/client'
 import { dimensions, metrics, modules, reportLink } from '../features/business/model'
 import type { SavedReport } from '../features/business/model'
@@ -11,7 +13,7 @@ function reportScope(report: SavedReport, datasetName: string) {
   const f = def.kind === 'overview' ? def.selection.filters : def.query
   return [datasetName, f.start_date || 'All start dates', f.end_date || 'All end dates', f.region, f.category, f.segment,
     def.kind === 'overview' ? def.selection.month : dimensions[def.query.dimension],
-    def.kind === 'overview' ? (def.selection.yearCompare ? '2017 vs 2016' : '') : metrics[def.query.metric],
+    def.kind === 'overview' ? (def.selection.yearCompare ? 'Year comparison' : '') : metrics[def.query.metric],
     def.kind === 'explorer' ? `${def.query.direction === 'asc' ? 'Lowest' : 'Highest'} ${def.query.limit}${def.query.loss_only ? ' · Net-loss only' : ''}` : '',
   ].filter(Boolean).join(' · ')
 }
@@ -42,6 +44,9 @@ function ReportRow({ report, datasetName, onChange }: { report: SavedReport; dat
   </li>
 }
 export default function SavedReports() {
+  const location = useLocation()
+  const scope = workspaceScope(location.search)
+  const [search, setSearch] = useState('')
   const [revision,setRevision] = useState(0)
   const [result,setResult] = useState<{revision:number; items:SavedReport[]; error:string}>({revision:-1,items:[],error:''})
   useEffect(()=>{
@@ -64,10 +69,12 @@ export default function SavedReports() {
     return catalog[id] ?? (id==='superstore'?'Original Superstore':'Dataset: '+id)
   }
   const ready=result.revision===revision
+  const visible = result.items.filter(item => (item.name + ' ' + label(item)).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   function update(id:string, updated?:SavedReport){setResult(prev=>({...prev,items:updated?prev.items.map(item=>item.id===id?updated:item):prev.items.filter(item=>item.id!==id)}))}
-  return <section className="business-page"><div className="business-heading"><div><h1>Saved reports</h1><p>Your private report definitions. Opening a report queries current recorded data.</p></div><button type="button" onClick={()=>setRevision(v=>v+1)}><RefreshCw size={16}/> Refresh</button></div>
-    {!ready ? <p role="status">Loading saved reports…</p> : result.error ? <p className="auth-error" role="alert">{result.error}</p> : !result.items.length ?
-      <div className="business-panel business-empty"><Bookmark size={27}/><h2>No saved reports</h2><p>Save an applied overview or Explorer view to return to it later.</p><Link to="/">Open overview</Link><Link to="/explorer">Open explorer</Link></div> :
-      <ul className="report-list">{result.items.map(item=><ReportRow key={item.id} report={item} datasetName={label(item)} onChange={update}/>)}</ul>}
+  return <section className="business-page"><div className="business-heading"><div><h1>Saved reports</h1><p>Your private reports across all datasets. Opening a report uses its saved dataset and current recorded data.</p></div><button type="button" onClick={()=>setRevision(v=>v+1)}><RefreshCw size={16}/> Refresh</button></div>
+    {ready && result.items.length > 0 && <div className="report-search"><label><Search size={16} aria-hidden="true"/><input aria-label="Search saved reports" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search reports or datasets" /></label><span role="status" className="muted">{visible.length} of {result.items.length} reports</span></div>}
+    {!ready ? <WorkspaceState message="Loading saved reports…" /> : result.error ? <WorkspaceState error message={result.error} retry={()=>setRevision(v=>v+1)} /> : !result.items.length ?
+      <div className="business-panel business-empty"><Bookmark size={27}/><h2>No saved reports</h2><p>Save an applied overview or Explorer view to return to it later.</p><Link to={'/'+scope}>Open overview</Link><Link to={'/explorer'+scope}>Open explorer</Link></div> :
+      !visible.length ? <div className="business-panel business-empty"><h2>No matching reports</h2><button type="button" onClick={()=>setSearch('')}>Clear search</button></div> : <ul className="report-list">{visible.map(item=><ReportRow key={item.id} report={item} datasetName={label(item)} onChange={update}/>)}</ul>}
   </section>
 }

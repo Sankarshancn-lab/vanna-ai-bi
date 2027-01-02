@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, ChevronDown, Download, Filter, RefreshCw } from 'lucide-react'
+import { ChevronDown, Download, Filter, RefreshCw } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter,
   ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
@@ -12,6 +12,7 @@ import { dimensions, explorerCsv, explorerSearch, labelFor, metrics, moduleQuery
 import type { Dimension, ExplorerQuery, ExplorerResult, Metric, Module } from '../features/business/model'
 import SaveReport from '../features/business/SaveReport'
 import ReportActions from '../features/business/ReportActions'
+import WorkspaceState from '../features/workspace/WorkspaceState'
 import './Business.css'
 
 function formatted(metric: Metric, value: number | null) {
@@ -82,8 +83,8 @@ function ExplorerView({ query, routeKey, commit }: { query: ExplorerQuery; route
         onClick={() => commit(moduleQuery(module, { start_date: query.start_date, end_date: query.end_date, region: query.region, category: query.category, segment: query.segment }))}>{modules[module].label}</button>)}
     </div>
     <ExplorerFilters key={routeKey} query={query} options={options} commit={commit} />
-    {!ready && <p role="status" className="business-notice">Loading SQL-backed results…</p>}
-    {error && <div className="auth-error" role="alert"><AlertCircle size={16} /> {error} <button type="button" onClick={() => setRevision(v => v + 1)}>Retry</button></div>}
+    {!ready && <WorkspaceState message="Loading SQL-backed results…" />}
+    {error && <WorkspaceState error message={error} retry={() => setRevision(v => v + 1)} />}
     {result && <ExplorerResults result={result} />}
   </section>
 }

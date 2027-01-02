@@ -6,6 +6,7 @@ import { downloadCsv } from '../features/overview/tableExport'
 import { loadPredictive } from '../features/predictive/client'
 import { modelLabels, predictiveCsv } from '../features/predictive/model'
 import type { Metric, PredictiveResult } from '../features/predictive/model'
+import WorkspaceState from '../features/workspace/WorkspaceState'
 import './Predictive.css'
 
 const labels = { revenue: 'Revenue', units: 'Units sold', profit: 'Net profit' }
@@ -42,25 +43,25 @@ function Results({ result }: { result: PredictiveResult }) {
   const forecastTotal = result.forecast.reduce((sum, x) => sum + x.estimate, 0)
   return <>
     {result.status === 'ready' && <div className="business-kpis predictive-kpis">
-      <article><span>Selected model</span><strong>{result.selected_model ? modelLabels[result.selected_model] : '—'}</strong><small>Lowest holdout MAE among successful fits</small></article>
-      <article><span>Forecast total · {result.horizon} months</span><strong>{format(forecastTotal, result.metric)}</strong><small>Estimated, not recorded actuals</small></article>
-      <article><span>Holdout MAE</span><strong>{format(selected?.mae ?? null, result.metric)}</strong><small>Six latest complete months</small></article>
-      <article><span>Flagged months</span><strong>{flagged.length}</strong><small>Of {result.anomalies.length} screened months</small></article>
+      <article className="business-panel"><span>Selected model</span><strong>{result.selected_model ? modelLabels[result.selected_model] : '—'}</strong><small>Lowest holdout MAE among successful fits</small></article>
+      <article className="business-panel"><span>Forecast total · {result.horizon} months</span><strong>{format(forecastTotal, result.metric)}</strong><small>Estimated, not recorded actuals</small></article>
+      <article className="business-panel"><span>Holdout MAE</span><strong>{format(selected?.mae ?? null, result.metric)}</strong><small>Six latest complete months</small></article>
+      <article className="business-panel"><span>Flagged months</span><strong>{flagged.length}</strong><small>Of {result.anomalies.length} screened months</small></article>
     </div>}
     {result.status === 'insufficient_history' && <section className="panel predictive-panel" role="status"><h2>Not enough complete history</h2><p>{result.message}</p><p>{result.eligible_months} of {result.minimum_months} required months available. No forecast or anomaly classification was generated.</p></section>}
     {result.history.length > 0 && <ForecastChart result={result} />}
     {result.status === 'ready' && <>
       <section className="panel predictive-panel"><h2>Model comparison</h2><p className="predictive-note">Chronological six-month holdout; the model selection score is not an independent final test.</p>
-        <div className="table-wrapper"><table><thead><tr><th>Model</th><th>Status</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody>{result.models.map(x => <tr key={x.model}><td>{modelLabels[x.model]}{x.model === result.selected_model ? ' · Selected' : ''}</td><td>{x.status === 'ok' ? 'Evaluated' : x.status === 'fit_failed' ? 'Fit failed' : 'Final fit failed'}</td><td>{format(x.mae, result.metric)}</td><td>{format(x.rmse, result.metric)}</td><td>{x.mape === null ? '—' : x.mape.toFixed(2) + '%'}</td></tr>)}</tbody></table></div>
+        <div className="table-wrapper" role="region" aria-label="Model comparison" tabIndex={0}><table><thead><tr><th>Model</th><th>Status</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr></thead><tbody>{result.models.map(x => <tr key={x.model}><td>{modelLabels[x.model]}{x.model === result.selected_model ? ' · Selected' : ''}</td><td>{x.status === 'ok' ? 'Evaluated' : x.status === 'fit_failed' ? 'Fit failed' : 'Final fit failed'}</td><td>{format(x.mae, result.metric)}</td><td>{format(x.rmse, result.metric)}</td><td>{x.mape === null ? '—' : x.mape.toFixed(2) + '%'}</td></tr>)}</tbody></table></div>
       </section>
       <section className="panel predictive-panel"><h2>Holdout predictions</h2><p className="predictive-note">The selected model was fitted without the last six complete months and evaluated against these actual values.</p>
         <div className="predictive-chart predictive-backtest" role="img" aria-label="Actual and predicted values for six holdout months"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={result.backtest} margin={{ top: 10, right: 10, bottom: 8, left: 4 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false} /><XAxis dataKey="month" tick={{ fill: 'var(--muted)', fontSize: 11 }} /><YAxis tickFormatter={axis} width={64} tick={{ fill: 'var(--muted)', fontSize: 11 }} domain={result.metric === 'profit' ? ['auto', 'auto'] : [0, 'auto']} /><Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)' }} /><Legend />
           <Line dataKey="actual" name="Actual" stroke="var(--chart-primary)" strokeWidth={2.4} isAnimationActive={false} /><Line dataKey="predicted" name="Holdout prediction" stroke="#60a5fa" strokeDasharray="5 3" strokeWidth={2.4} isAnimationActive={false} />
         </ComposedChart></ResponsiveContainer></div></section>
-      <section className="panel predictive-panel"><h2>Forecast detail</h2><div className="table-wrapper"><table><thead><tr><th>Month</th><th>Estimate</th><th>Lower band</th><th>Upper band</th></tr></thead><tbody>{result.forecast.map(x => <tr key={x.month}><td>{x.month}</td><td>{format(x.estimate, result.metric)}</td><td>{format(x.lower, result.metric)}</td><td>{format(x.upper, result.metric)}</td></tr>)}</tbody></table></div></section>
+      <section className="panel predictive-panel"><h2>Forecast detail</h2><div className="table-wrapper" role="region" aria-label="Forecast detail" tabIndex={0}><table><thead><tr><th>Month</th><th>Estimate</th><th>Lower band</th><th>Upper band</th></tr></thead><tbody>{result.forecast.map(x => <tr key={x.month}><td>{x.month}</td><td>{format(x.estimate, result.metric)}</td><td>{format(x.lower, result.metric)}</td><td>{format(x.upper, result.metric)}</td></tr>)}</tbody></table></div></section>
       <section className="panel predictive-panel"><h2>Historical anomalies</h2><p className="predictive-note">Retrospective screening of year-over-year changes using robust MAD and Isolation Forest; flags require business investigation.</p>
-        {flagged.length ? <div className="table-wrapper"><table><thead><tr><th>Month</th><th>Actual</th><th>Prior-year value</th><th>Change</th><th>Flagging method</th></tr></thead><tbody>{flagged.map(x => <tr key={x.month}><td>{x.month}</td><td>{format(x.actual, result.metric)}</td><td>{format(x.prior_year, result.metric)}</td><td>{format(x.year_over_year_change, result.metric)}</td><td>{x.methods.map(m => m === 'robust_mad' ? 'Robust MAD' : 'Isolation Forest').join(' · ')}</td></tr>)}</tbody></table></div> : <p>No monthly changes were flagged by the configured methods.</p>}
+        {flagged.length ? <div className="table-wrapper" role="region" aria-label="Historical anomalies" tabIndex={0}><table><thead><tr><th>Month</th><th>Actual</th><th>Prior-year value</th><th>Change</th><th>Flagging method</th></tr></thead><tbody>{flagged.map(x => <tr key={x.month}><td>{x.month}</td><td>{format(x.actual, result.metric)}</td><td>{format(x.prior_year, result.metric)}</td><td>{format(x.year_over_year_change, result.metric)}</td><td>{x.methods.map(m => m === 'robust_mad' ? 'Robust MAD' : 'Isolation Forest').join(' · ')}</td></tr>)}</tbody></table></div> : <p>No monthly changes were flagged by the configured methods.</p>}
       </section>
     </>}
   </>
@@ -93,6 +94,6 @@ export default function Predictive({ datasetId }: { datasetId: string | null }) 
       <button type="button" onClick={() => setRevision(x => x + 1)} disabled={!current && !error}><RefreshCw size={16} /> Recalculate</button>
       {current && <span className="predictive-note">Recorded dates: {current.first_date ?? '—'} to {current.last_date ?? '—'}</span>}
     </div>
-    {error ? <section className="panel" role="alert">{error}</section> : current ? <Results result={current} /> : <section className="panel" role="status">Calculating forecasts and anomaly scores…</section>}
+    {error ? <WorkspaceState error message={error} retry={()=>setRevision(x=>x+1)} /> : current ? <Results result={current} /> : <WorkspaceState message="Calculating forecasts and anomaly scores…" />}
   </section>
 }
